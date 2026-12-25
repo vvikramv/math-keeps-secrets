@@ -79,8 +79,7 @@
     </tbody>
   </table>
   <p>The fix for symmetric cryptography is simple: <strong>double the key length.</strong> AES-256 under Grover is as hard as AES-128 is today. TLS 1.3 already offers AES-256-GCM, and ChaCha20 always uses 256-bit keys, so this part of the migration is largely done.</p>
-  <p>And \(2^{64}\) Grover steps for AES-128 is far harder than it sounds. The steps must run one after another (splitting the search across many quantum computers helps only by the square root of their number), and each step is a full AES computation on an error-corrected machine. Many experts consider AES-128 safe in practice even against quantum computers. Using AES-256 removes the question.</p>
-
+  <p>And \(2^{64}\) Grover steps for AES-128 is far harder than it sounds. The steps must run one after another (splitting the search across many quantum computers helps only by the square root of their number), and each step is a full AES computation on an error-corrected machine. AES-128 is likely safe against quantum brute force in practice, though AES-256 gives a much wider margin.</p>
 
   <aside class="callout sidebar">
     <span class="callout-title">Shor versus Grover</span>
