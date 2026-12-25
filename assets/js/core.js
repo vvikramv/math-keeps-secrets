@@ -437,6 +437,16 @@
   function countVisit() {
     if (!COUNTER_URL || location.protocol !== 'https:') return;
     if (navigator.doNotTrack === '1' || window.doNotTrack === '1' || navigator.globalPrivacyControl) return;
+    // Same switch as GoatCounter's own script: open any page with #toggle-goatcounter to stop (or
+    // restart) counting this browser's visits. It's remembered for the whole site in this browser.
+    try {
+      if (location.hash === '#toggle-goatcounter') {
+        const off = localStorage.getItem('skipgc') === 't';
+        if (off) localStorage.removeItem('skipgc'); else localStorage.setItem('skipgc', 't');
+        alert(off ? 'Visits from this browser will be counted again.' : 'Visits from this browser will no longer be counted.');
+      }
+      if (localStorage.getItem('skipgc') === 't') return;
+    } catch (e) { /* storage blocked: just count */ }
     const q = { p: location.pathname, t: document.title, r: document.referrer, s: String(screen.width), rnd: Math.random().toString(36).slice(2) };
     new Image().src = COUNTER_URL + '?' + Object.keys(q).map(function (k) { return k + '=' + encodeURIComponent(q[k]); }).join('&');
   }
