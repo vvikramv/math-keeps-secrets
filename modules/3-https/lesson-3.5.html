@@ -80,7 +80,6 @@
   </table>
   <p>MD5 and SHA-1 fell to attacks cleverer than the birthday bound, which exploited their internal structure. But even a perfect 128-bit hash would be too small today: \(2^{64}\) hashes is within reach of large computing clusters.</p>
 
-
   <h2>A hash is not a seal: MACs</h2>
   <p>Suppose you send a message along with its SHA-256 hash, so the server can check it arrived intact. Against random transmission errors, that works. Against an attacker who can <em>change</em> messages, it's useless: the attacker edits the message and computes a fresh hash of the new version. Anyone can compute SHA-256, so the server sees a message and a hash that match. Figure 3.8 shows this.</p>
   <p>The fix is to bring in a secret key. A <strong>message authentication code (MAC)</strong> computes a short tag from the message <em>and</em> a key shared by you and the server, the key that came out of the handshake. Without the key, nobody can produce the right tag for a changed message.</p>

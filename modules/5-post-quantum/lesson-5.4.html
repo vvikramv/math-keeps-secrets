@@ -44,7 +44,6 @@
   </table>
   <p>Two more are on the way: FN-DSA (formerly Falcon), a lattice signature with smaller signatures but trickier arithmetic, and HQC, a code-based key exchange chosen in 2025 as a backup in case lattices turn out weaker than believed. Having families built on different mathematics is deliberate insurance, a lesson from SIKE and Rainbow (Lesson 5.1).</p>
 
-
   <h2>A signature from a hash function</h2>
   <p>ML-DSA's internals are beyond this course, but the idea behind SLH-DSA is not, and it's beautiful. It needs nothing except a hash function like SHA-256, which (Lesson 4.3) a quantum computer only weakens.</p>
   <p>Start with the <strong>Lamport signature</strong>, invented by Leslie Lamport in 1979. To sign an 8-bit value (real signatures use all 256 bits of a message's hash):</p>
@@ -86,7 +85,6 @@
   </table>
   <p>An ML-KEM key share is about 37 times larger than an X25519 one, and an ML-DSA signature about 38 times larger than an ECDSA one. For a single message that's still small, a few kilobytes. But a handshake has several of them, as Lesson 5.5 explains.</p>
 
-
   <h2>Hybrid key exchange: belt and braces</h2>
   <p>ML-KEM is new. Lattice problems have been studied for decades, but the specific scheme has had only a few years of intense attack, and SIKE showed that a scheme can look solid and still fall. Meanwhile X25519 has been studied far longer but would fall to a quantum computer. Which should a browser trust?</p>
   <p>Both. In a <strong>hybrid</strong> key exchange, the browser sends an X25519 share <em>and</em> an ML-KEM share in ClientHello, the server answers both, and the two shared secrets are fed together into the key derivation (Lesson 3.5). An attacker must break <em>both</em> to learn the session key:</p>
@@ -100,7 +98,6 @@
     <span class="callout-title">See it yourself</span>
     <p>In Chrome or Edge, open the developer tools (F12), choose the <em>Privacy and security</em> (or <em>Security</em>) panel, and look at the connection details for a large site such as google.com or cloudflare.com: the key exchange is listed by name. If it says X25519MLKEM768, that connection is protected against harvest-now-decrypt-later.</p>
   </aside>
-
 
   <aside class="callout math-link">
     <span class="callout-title">Math Link</span>

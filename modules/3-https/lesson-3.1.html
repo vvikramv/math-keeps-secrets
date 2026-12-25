@@ -114,7 +114,6 @@
     <p>For the real 2048-bit prime, the standard choice \(g = 2\) is not a generator in the full sense: its powers reach exactly half of the numbers from 1 to \(p - 1\). But the prime was built so that \(p = 2q + 1\) with \(q\) also prime, so that half has \(q\) elements, a 2047-bit prime number of them. That's just as hard to search, and it avoids a few small-cycle tricks.</p>
   </aside>
 
-
   <aside class="callout sidebar">
     <span class="callout-title">Does the eavesdropper really need \(a\)?</span>
     <p>Strictly, no. It needs \(g^{ab}\) from \(g^a\) and \(g^b\), which is called the <em>Diffie–Hellman problem</em>. Nobody knows a way to do that without, in effect, computing a discrete logarithm, but nobody has proved there isn't one. Cryptography is full of assumptions like this. They are trusted because the best mathematicians have tried hard to break them for decades, not because they're proven.</p>
@@ -138,7 +137,6 @@
     <span class="callout-title">What your browser actually uses</span>
     <p>The arithmetic in this lesson, with powers mod a prime, is called <em>finite-field</em> Diffie–Hellman. TLS 1.3 still allows it, but nearly all connections today use the same idea with points on an elliptic curve instead of numbers mod \(p\) (Lesson 3.2), and many now add a post-quantum key exchange alongside it (Lesson 5.4). The structure is identical: public settings, secret numbers, public values, a shared secret.</p>
   </aside>
-
 
   <aside class="callout math-link">
     <span class="callout-title">Math Link</span>

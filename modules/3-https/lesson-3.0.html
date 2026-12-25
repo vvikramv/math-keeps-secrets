@@ -80,12 +80,11 @@
     <p>A newer extension called Encrypted Client Hello (ECH) encrypts the site's name too, using a public key the site publishes in advance. Support is growing in browsers and large hosting providers, but it isn't universal yet.</p>
   </aside>
 
-
   <h2>See it in your own browser</h2>
   <p>You can look at the certificate of any HTTPS site. Open a well-known site, then:</p>
   <ul>
     <li><strong>Chrome or Edge:</strong> click the icon just left of the address, choose "Connection is secure", then "Certificate is valid".</li>
-    <li><strong>Safari:</strong> click the padlock in the address bar, then "Show Certificate".</li>
+    <li><strong>Safari (Mac):</strong> from the menu bar choose Safari, then "Connection Security Details…", then "Show Certificate". Older versions of Safari show a padlock in the address bar instead: click it, then "Show Certificate".</li>
     <li><strong>Firefox:</strong> click the padlock, choose "Connection secure", then "More information" and "View Certificate".</li>
   </ul>
   <p>Look for these fields. Each will make more sense by the end of Lesson 3.3.</p>
@@ -95,7 +94,6 @@
     <li><strong>Validity period</strong>: certificates expire, typically within a year and increasingly within months.</li>
     <li><strong>Public key</strong>: often "EC" or "ECDSA" with 256 bits, or "RSA" with 2048 bits. That number is the size of a mathematical object from Lessons 3.2 and 3.3.</li>
   </ul>
-
 
   <h2>Three kinds of mathematics</h2>
   <p>Each part of the handshake rests on a different mathematical problem, and the rest of the module takes them one at a time.</p>

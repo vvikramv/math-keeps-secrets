@@ -90,7 +90,6 @@
 
   <p>The 56-bit keys of the old DES cipher fall within days to a dedicated machine, and a purpose-built one did exactly that in 1998. Modern ciphers use 128 or 256 bits. Even at \(10^{21}\) keys per second, roughly the combined rate of all the Bitcoin mining hardware on Earth, \(2^{128}\) keys take about as long as the universe has existed. (This assumes no better attack than trying every key; for well-studied ciphers like AES, none is known that does meaningfully better.)</p>
 
-
   <h2>The module in one table</h2>
   <p>Here is every problem from Module 2, sorted. "Easy" means a polynomial-time method is known.</p>
 
@@ -111,7 +110,6 @@
     <span class="callout-title">Simplification: the real attacks are cleverer</span>
     <p>Trial division is the simplest factoring method, not the best. The best known method for large numbers, the <em>number field sieve</em>, is much faster than \(2^{b/2}\), though still slower than any polynomial. The same goes for discrete logarithms. That is why an RSA key needs about 3072 bits to be as strong as a 128-bit symmetric key: the extra length compensates for the clever attacks. It is also why the elliptic curves of Lesson 3.2, where those clever attacks don't work, can use much shorter keys.</p>
   </aside>
-
 
   <aside class="callout sidebar">
     <span class="callout-title">Is "hard" proved?</span>
