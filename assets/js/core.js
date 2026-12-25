@@ -429,7 +429,17 @@
   const REPO_URL = 'https://github.com/vvikramv/math-keeps-secrets';
   const FORM_URL = 'https://docs.google.com/forms/d/e/1FAIpQLSekJ5tOpqlKK5v-aTnbrqgjVy25iLG05DCyj3mShus-5F2oDg/viewform?usp=pp_url&entry.1405908667=LESSON';
   // Set by tools/build-public.js when the public site is built ('' in the working copy).
-  const SITE_UPDATED = '24 December 2026';
+  const SITE_UPDATED = '25 December 2026';
+  // Anonymous visit counter (GoatCounter), set only by tools/build-public.js for the public site,
+  // so local copies never count. One image request per page view: the page path, title, referrer
+  // and screen width. No cookies, nothing stored. Skipped when the browser asks not to be tracked.
+  const COUNTER_URL = 'https://mathkeepssecrets.goatcounter.com/count';
+  function countVisit() {
+    if (!COUNTER_URL || location.protocol !== 'https:') return;
+    if (navigator.doNotTrack === '1' || window.doNotTrack === '1' || navigator.globalPrivacyControl) return;
+    const q = { p: location.pathname, t: document.title, r: document.referrer, s: String(screen.width), rnd: Math.random().toString(36).slice(2) };
+    new Image().src = COUNTER_URL + '?' + Object.keys(q).map(function (k) { return k + '=' + encodeURIComponent(q[k]); }).join('&');
+  }
   function renderChrome() {
     if (document.body.classList.contains('guide')) return;
     const root = rootPath();
@@ -478,6 +488,7 @@
 
   document.addEventListener('DOMContentLoaded', function () {
     renderChrome();
+    countVisit();
     renderMath(document.querySelector('main') || document.body);
 
     const dash = document.getElementById('course-map');

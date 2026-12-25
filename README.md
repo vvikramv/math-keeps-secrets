@@ -6,7 +6,7 @@ A free, self-guided course on the mathematics behind the padlock in your browser
 
 - For anyone comfortable with algebra and a little calculus. No programming needed.
 - 31 lessons, each with interactive figures and a short quiz.
-- No account, no tracking: progress is saved only in your own browser.
+- No account and no cookies: progress is saved only in your own browser. The site counts visits anonymously with [GoatCounter](https://www.goatcounter.com) (no personal data; skipped if your browser sends Do Not Track).
 
 ## This course is in beta
 
