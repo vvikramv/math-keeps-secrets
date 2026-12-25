@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>0.1 Break a secret message · The Math That Keeps Secrets</title>
+  <link rel="stylesheet" href="../../assets/vendor/katex/katex.min.css">
+  <link rel="stylesheet" href="../../assets/css/style.css">
+</head>
+<body data-root="../../" data-lesson="0.1">
+
+<header class="site-header">
+  <div class="inner">
+    <a class="brand" href="../../index.html">The Math That Keeps Secrets</a>
+    <span class="crumb">Module 0 · Why should you care?</span>
+  </div>
+</header>
+
+<main>
+  <p class="eyebrow">Lesson 0.1</p>
+  <h1>Break a secret message</h1>
+  <p class="lede">Before learning how modern encryption works, it helps to see how older encryption fails. In this lesson you will break two ciphers yourself, using nothing more than counting.</p>
+
+  <aside class="callout objectives">
+    <span class="callout-title">By the end of this lesson you can</span>
+    <ul>
+      <li>use the vocabulary of encryption: plaintext, ciphertext, key, key space;</li>
+      <li>encrypt and decrypt with a Caesar cipher, and break one by trying every key;</li>
+      <li>break a substitution cipher using letter frequencies;</li>
+      <li>explain why a huge number of keys is not enough, and state Kerckhoffs's principle.</li>
+    </ul>
+  </aside>
+
+  <h2>The vocabulary</h2>
+  <aside class="callout definition">
+    <span class="callout-title">Definitions</span>
+    <ul>
+      <li>The <strong>plaintext</strong> is the readable message. The <strong>ciphertext</strong> is the scrambled version that is sent or stored.</li>
+      <li>A <strong>cipher</strong> is a method for turning plaintext into ciphertext (<strong>encryption</strong>) and back (<strong>decryption</strong>).</li>
+      <li>The <strong>key</strong> is the secret setting that the cipher uses. The same cipher with a different key gives a different ciphertext.</li>
+      <li>The <strong>key space</strong> is the set of all possible keys. Its size is the number of keys an attacker might have to try.</li>
+    </ul>
+  </aside>
+  <p>Throughout the course, assume someone is watching: the eavesdropper can see every piece of ciphertext you send. The question is always whether they can get from the ciphertext back to the plaintext without the key.</p>
+
+  <h2>The Caesar cipher</h2>
+  <p>One of the oldest recorded ciphers shifts every letter a fixed number of places along the alphabet. With a shift of 3, A becomes D, B becomes E, and so on. Near the end, the alphabet wraps around: X becomes A, Y becomes B and Z becomes C.</p>
+  <p>To write this precisely, number the letters \(A = 0, B = 1, \dots, Z = 25\). With key \(k\), a plaintext letter \(x\) encrypts to</p>
+  \[ E(x) = (x + k) \bmod 26, \]
+  <p>and a ciphertext letter \(y\) decrypts to</p>
+  \[ D(y) = (y - k) \bmod 26. \]
+  <p>Here "\(\bmod 26\)" means "take the remainder after dividing by 26", which is what makes Z wrap around to A. For example, with \(k = 3\), Y (24) encrypts to \((24 + 3) \bmod 26 = 27 \bmod 26 = 1\), which is B. Lesson 2.1 studies this wrap-around arithmetic properly. It turns out to be the foundation of nearly everything in the course.</p>
+
+  <h3>Breaking it: try every key</h3>
+  <p>The message below was encrypted with a Caesar cipher and an unknown shift. Move the slider until it makes sense.</p>
+
+  <figure class="widget">
+    <div class="caesar" data-cipher="XPPE XP MJ ESP WTMCLCJ LQEPC JZFC WLDE NWLDD LYO MCTYR ESP YZEPD."></div>
+    <figcaption><strong>Figure 0.1</strong> · A Caesar cipher has only 26 possible keys (one of which, \(k = 0\), doesn't change anything). Trying all of them is called a <strong>brute-force</strong> attack.</figcaption>
+  </figure>
+
+  <p>That took seconds. The Caesar cipher's weakness is its tiny key space: with only 25 useful keys, an attacker can simply try them all. The obvious fix is to make the key space much larger.</p>
+
+  <h2>The substitution cipher: a huge key space</h2>
+  <p>Instead of shifting, let the key be any rearrangement of the alphabet. For example:</p>
+  <table>
+    <tbody>
+      <tr><th>Plaintext</th><td><code>A B C D E F G H I J K L M N O P Q R S T U V W X Y Z</code></td></tr>
+      <tr><th>Ciphertext</th><td><code>Q W E R T Y U I O P A S D F G H J K L Z X C V B N M</code></td></tr>
+    </tbody>
+  </table>
+  <p>How many keys are there? The ciphertext letter for A can be any of 26 letters. Then B can be any of the remaining 25, C any of the remaining 24, and so on down to 1. So the number of keys is</p>
+  \[ 26 \times 25 \times 24 \times \cdots \times 2 \times 1 = 26! \approx 4.03 \times 10^{26}. \]
+  <p>That is a very large number. A computer testing a billion keys per second would need about \(4 \times 10^{17}\) seconds, or roughly 13 billion years, to try them all. That's about the age of the universe. Brute force is hopeless.</p>
+  <p>And yet the substitution cipher was being broken routinely more than a thousand years ago.</p>
+
+  <h2>Frequency analysis</h2>
+  <p>In the ninth century, the Arab scholar al-Kindi described the method. Letters in a language are not equally common. In English, E makes up about 13% of letters, T about 9% and A about 8%, while J, Q, X and Z together make up less than half a percent. A substitution cipher replaces each letter with another letter, but it always replaces it with the <em>same</em> one. So if E is encrypted as, say, I, then I will make up about 13% of the ciphertext. The disguise changes the letters but keeps their statistics.</p>
+
+  <p>To break a substitution cipher:</p>
+  <ol>
+    <li><strong>Count</strong> how often each ciphertext letter appears.</li>
+    <li><strong>Match</strong> the most common ciphertext letters with the most common English letters. Start with E and T.</li>
+    <li><strong>Look for words.</strong> One-letter words are almost always A or I. The most common three-letter word is THE. Double letters are often LL, EE, SS or OO.</li>
+    <li><strong>Fix and repeat.</strong> Each correct letter makes the next ones easier to spot.</li>
+  </ol>
+  <p>The message below is a true story from 1586. It was encrypted with a substitution cipher; the spaces and punctuation were left in place to make it manageable. Break it.</p>
+
+  <figure class="widget">
+    <div class="freq-crack"
+      data-cipher="QM YQYVIIM IQBUVT FQK, LHOT GCIIM RY FZRVF XHF UIAN JOQFRMIO QM IMBAHMN. UIO FCJJROVIOF FLCBBAIN AIVVIOF VR UIO QMFQNI SIIO SHOOIAF, XOQVVIM QM H ZQJUIO VUIT SIAQIDIN MR RMI ZRCAN OIHN. VUIT XIOI XORMB. HM IMBAQFU ZRNISOIHEIO MHLIN VURLHF JUIAQJJIF ZRCMVIN VUI FTLSRAF QM VUI QMVIOZIJVIN AIVVIOF, LHVZUIN VUI LRFV ZRLLRM RMIF VR VUI LRFV ZRLLRM AIVVIOF, HMN OIHN IDIOT XRON. VUI AIVVIOF FURXIN VUHV LHOT UHN HJJORDIN H JARV VR EQAA GCIIM IAQPHSIVU, HMN FUI XHF IKIZCVIN VUI MIKV TIHO. UIO ZQJUIO UHN HM IMROLRCF MCLSIO RY JRFFQSAI EITF, SCV QV AIYV VUI JHVVIOMF RY VUI AHMBCHBI QM JAHQM FQBUV."
+      data-key="HSZNIYBUQWEALMRJGOFVCDXKTP"></div>
+    <figcaption><strong>Figure 0.2</strong> · Frequency analysis. The two charts compare letter frequencies in the ciphertext with those of ordinary English. Your guesses are saved, so you can come back to the puzzle later. Use a hint if you get stuck.</figcaption>
+  </figure>
+
+  <aside class="callout simplification">
+    <span class="callout-title">Simplification</span>
+    <p>Keeping the spaces made this puzzle much easier, because word lengths are a strong clue. Real messages were usually written in blocks of five letters with no spaces. Frequency analysis still works on those; it just takes longer. The real cipher in this story also used symbols rather than letters, plus code signs for common words. That made no difference to the method.</p>
+  </aside>
+
+
+  <h2>What went wrong, and Kerckhoffs's principle</h2>
+  <p>The substitution cipher has an enormous key space, and it still fails. A large key space is <em>necessary</em> for security, because otherwise brute force works, but it is not <em>sufficient</em>. The cipher also has to hide every pattern in the plaintext. Here, a pattern (letter frequencies) passed straight through into the ciphertext, and statistics did the rest.</p>
+  <p>Notice also what the attacker did <em>not</em> need: any secret knowledge of how the cipher worked. In 1883 the Dutch cryptographer Auguste Kerckhoffs set out a rule that modern cryptography still follows:</p>
+  <aside class="callout definition">
+    <span class="callout-title">Kerckhoffs's principle</span>
+    <p>A cipher should remain secure even if everything about it, except the key, is known to the enemy.</p>
+  </aside>
+  <p>The reasoning is practical. Methods leak: software can be taken apart, documents get stolen and employees change jobs. A key is short and can be changed in a moment, but a method can't. So modern ciphers are published openly and studied by experts for years, and all of the security rests on the key. The ciphers that protect your phone and your web browsing are public standards. Anyone can read exactly how they work.</p>
+
+
+  <aside class="callout math-link">
+    <span class="callout-title">Math Link</span>
+    <p>Two kinds of math decided this lesson. <strong>Counting</strong> showed that the substitution cipher's key space is astronomically large. <strong>Statistics</strong> broke it anyway, because the ciphertext kept the letter patterns of the plaintext. A secure cipher needs both: so many keys that guessing is hopeless, and output that shows no patterns, so that it looks completely random to anyone without the key. The rest of the course is about the mathematics that delivers those two things.</p>
+  </aside>
+
+  <section class="quiz" data-quiz-id="0.1" aria-labelledby="quiz-heading">
+    <h2 id="quiz-heading">Check your understanding</h2>
+    <p>Your first answer to each question is the one that counts. Read the explanation either way.</p>
+    <script type="application/json" class="quiz-data">
+[
+  {
+    "id": "q1", "type": "numeric",
+    "prompt": "Using a Caesar cipher with \\(k = 7\\) and \\(A = 0, \\dots, Z = 25\\), the plaintext letter T (19) encrypts to which number?",
+    "correct": 0,
+    "explanation": "\\(E(19) = (19 + 7) \\bmod 26 = 26 \\bmod 26 = 0\\), which is the letter A. The shift wraps around the end of the alphabet."
+  },
+  {
+    "id": "q2", "type": "numeric",
+    "prompt": "A ciphertext letter is D (3), produced by a Caesar cipher with \\(k = 7\\). What number is the plaintext letter?",
+    "correct": 22,
+    "explanation": "\\(D(3) = (3 - 7) \\bmod 26 = -4 \\bmod 26 = 22\\), which is W. Check: \\(22 + 7 = 29\\), and \\(29 \\bmod 26 = 3\\)."
+  },
+  {
+    "id": "q3", "type": "numeric",
+    "prompt": "How many different substitution-cipher keys are there for an alphabet with just four letters, A, B, C and D? (Count every rearrangement, including the one that changes nothing.)",
+    "correct": 24,
+    "explanation": "A can go to any of 4 letters, then B to any of the remaining 3, C to either of the remaining 2, and D to the last one: \\(4 \\times 3 \\times 2 \\times 1 = 4! = 24\\)."
+  },
+  {
+    "id": "q4", "type": "mc",
+    "prompt": "A long English message is encrypted with a substitution cipher. In the ciphertext, the most common letter is K. What is the best first guess for the plaintext letter K stands for?",
+    "choices": ["K", "E", "A", "Z"],
+    "correct": 1,
+    "explanation": "E is the most common letter in English (about 13%), and a substitution cipher keeps frequencies intact, so the most common ciphertext letter most likely stands for E. It is a guess, not a certainty, especially in short texts, which is why you then check it against words like THE."
+  },
+  {
+    "id": "q5", "type": "mc",
+    "prompt": "The substitution cipher has about \\(4 \\times 10^{26}\\) keys, yet it is easy to break. Why?",
+    "choices": [
+      "Modern computers can try \\(4 \\times 10^{26}\\) keys in a few seconds.",
+      "Each plaintext letter always becomes the same ciphertext letter, so the letter patterns of the language show through.",
+      "The key is written in plain text at the start of the message.",
+      "The alphabet only has 26 letters, so there are really only 26 keys."
+    ],
+    "correct": 1,
+    "explanation": "Brute force is hopeless (it would take billions of years), but it isn't needed. Because the substitution is fixed, the ciphertext has exactly the same letter frequencies as the plaintext, just under different names, and counting them reveals the key."
+  },
+  {
+    "id": "q6", "type": "mc",
+    "prompt": "A start-up advertises that its messaging app is secure because \"our encryption method is a closely guarded secret.\" What does Kerckhoffs's principle say about this?",
+    "choices": [
+      "It's a good idea: an attacker who doesn't know the method can't break it.",
+      "It's irrelevant: only the length of the messages matters.",
+      "It's a warning sign: security should rest only on the key, because secret methods eventually leak, and an unpublished method hasn't been tested by experts.",
+      "It's required: every cipher must be kept secret to be secure."
+    ],
+    "correct": 2,
+    "explanation": "Kerckhoffs's principle says a cipher must stay secure even when the enemy knows everything except the key. Secret methods tend to leak, through reverse engineering, stolen documents or former employees. A method nobody outside the company has examined is also far more likely to hide a weakness like the one in this lesson. Trustworthy systems use published, well-studied ciphers."
+  }
+]
+    </script>
+  </section>
+
+  <nav class="lesson-footer" id="lesson-footer" aria-label="Lesson navigation"></nav>
+</main>
+
+<script src="../../assets/vendor/katex/katex.min.js"></script>
+<script src="../../assets/vendor/katex/auto-render.min.js"></script>
+<script src="../../assets/js/core.js"></script>
+<script src="../../assets/js/widgets/caesar.js"></script>
+<script src="../../assets/js/widgets/freq-crack.js"></script>
+</body>
+</html>

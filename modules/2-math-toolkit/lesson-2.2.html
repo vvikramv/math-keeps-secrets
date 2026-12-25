@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>2.2 Primes and the greatest common divisor · The Math That Keeps Secrets</title>
+  <link rel="stylesheet" href="../../assets/vendor/katex/katex.min.css">
+  <link rel="stylesheet" href="../../assets/css/style.css">
+</head>
+<body data-root="../../" data-lesson="2.2">
+
+<header class="site-header">
+  <div class="inner">
+    <a class="brand" href="../../index.html">The Math That Keeps Secrets</a>
+    <span class="crumb">Module 2 · The math toolkit</span>
+  </div>
+</header>
+
+<main>
+  <p class="eyebrow">Lesson 2.2</p>
+  <h1>Primes and the greatest common divisor</h1>
+  <p class="lede">Primes are the building blocks of whole numbers, and the greatest common divisor measures how much two numbers have in common. One of the oldest algorithms in mathematics computes it almost instantly, even for numbers hundreds of digits long. That speed, and what it <em>can't</em> do, is the subject of this lesson.</p>
+
+  <aside class="callout objectives">
+    <span class="callout-title">By the end of this lesson you can</span>
+    <ul>
+      <li>state the fundamental theorem of arithmetic and explain why primes are the "atoms" of the whole numbers;</li>
+      <li>compute \(\gcd(a, b)\) with Euclid's algorithm and explain why it works;</li>
+      <li>prove the rule from Lesson 2.1: repeatedly adding \(a\) on an \(n\)-position clock visits every position exactly when \(\gcd(a, n) = 1\);</li>
+      <li>estimate how common primes are, using \(1/\ln N\).</li>
+    </ul>
+  </aside>
+
+  <h2>Primes: the atoms of multiplication</h2>
+  <aside class="callout definition">
+    <span class="callout-title">Definition</span>
+    <p>A <strong>prime</strong> is a whole number \(p \ge 2\) whose only positive divisors are \(1\) and \(p\). A whole number \(n \ge 2\) that is not prime is <strong>composite</strong>: it can be written as \(n = ab\) with \(1 \lt a, b \lt n\).</p>
+  </aside>
+  <p>The first few primes are 2, 3, 5, 7, 11, 13, 17, 19, 23, 29. Every composite number breaks into smaller pieces, and those pieces break further until only primes are left:</p>
+  \[ 360 = 36 \times 10 = (4 \times 9) \times (2 \times 5) = 2^3 \times 3^2 \times 5. \]
+  <p>Whichever way you start splitting 360 (as \(12 \times 30\), or \(8 \times 45\)), you end with the same primes, the same number of times. That fact has a name.</p>
+
+  <aside class="callout definition">
+    <span class="callout-title">Fundamental theorem of arithmetic</span>
+    <p>Every whole number \(n \ge 2\) can be written as a product of primes, and this factorization is unique apart from the order of the factors.</p>
+  </aside>
+
+  <p>So primes play the role that chemical elements play for molecules. Uniqueness is the important half. It means, for example, that if a prime \(p\) divides a product \(ab\), then \(p\) appears in the factorization of \(a\) or of \(b\). We use that below.</p>
+
+  <aside class="callout simplification">
+    <span class="callout-title">Simplification</span>
+    <p>Uniqueness feels obvious, but it needs a proof, usually given via a lemma about primes dividing products. We take it as known here. A number-theory textbook (see Module 6) proves it in about a page.</p>
+  </aside>
+
+  <h3>How many primes are there?</h3>
+  <p>Cryptography needs a steady supply of very large primes, hundreds of digits long. Two questions matter: do they ever run out, and how hard are they to find?</p>
+  <p>They never run out. Euclid proved this around 300 BCE, and the proof is short enough to read now.</p>
+
+  <details class="proof">
+    <summary>Show me the proof: there are infinitely many primes</summary>
+    <div class="proof-body">
+      <p>Suppose there were only finitely many primes, \(p_1, p_2, \dots, p_k\). Consider</p>
+      \[ N = p_1 p_2 \cdots p_k + 1. \]
+      <p>\(N \ge 2\), so by the fundamental theorem it has some prime factor \(p\). That \(p\) must be one of \(p_1, \dots, p_k\), since they are all the primes. But dividing \(N\) by any \(p_i\) leaves remainder 1, so no \(p_i\) divides \(N\). That is a contradiction, so the list can't have been complete. <span class="qed">∎</span></p>
+    </div>
+  </details>
+
+  <p>How common are they? Count the primes up to \(N\) and divide by \(N\), and you get roughly \(1/\ln N\). This is the <strong>prime number theorem</strong>, proved in 1896. Its practical meaning: near a number \(N\), about one number in \(\ln N\) is prime.</p>
+
+  <table>
+    <thead><tr><th>Size of the number</th><th class="num">\(\ln N\)</th><th>About one in … is prime</th></tr></thead>
+    <tbody>
+      <tr><td>around \(1{,}000\)</td><td class="num">6.9</td><td>7</td></tr>
+      <tr><td>around \(10^{100}\) (100 digits)</td><td class="num">230</td><td>230</td></tr>
+      <tr><td>around \(2^{1024}\) (309 digits)</td><td class="num">710</td><td>710, or 1 in 355 among odd numbers</td></tr>
+    </tbody>
+  </table>
+
+  <p>Primes thin out, but only slowly, because \(\ln N\) grows so slowly. A computer looking for a 309-digit prime can pick random odd numbers of that size and test each one. It expects to succeed within a few hundred tries. (Testing whether a number is prime turns out to be fast. Lesson 2.5 shows how.)</p>
+
+  <aside class="callout sidebar">
+    <span class="callout-title">The calculus connection</span>
+    <p>A sharper version of the theorem estimates the number of primes up to \(N\) by the integral \(\displaystyle\int_2^N \frac{dt}{\ln t}\). You can read it as "the probability that \(t\) is prime is \(1/\ln t\), so add those probabilities up". For \(N = 10^9\) it is off by about 0.003%.</p>
+  </aside>
+
+  <h2>The greatest common divisor</h2>
+  <aside class="callout definition">
+    <span class="callout-title">Definition</span>
+    <p>The <strong>greatest common divisor</strong> \(\gcd(a, b)\) of two positive whole numbers is the largest whole number that divides both. If \(\gcd(a, b) = 1\), \(a\) and \(b\) are called <strong>coprime</strong>: they share no prime factor.</p>
+  </aside>
+  <p>For example, \(\gcd(12, 18) = 6\), and \(\gcd(8, 15) = 1\), so 8 and 15 are coprime even though neither is prime.</p>
+  <p>If you know the factorizations, the gcd is easy to read off: take each prime the numbers share, to the smaller of its two powers. From \(360 = 2^3 \cdot 3^2 \cdot 5\) and \(84 = 2^2 \cdot 3 \cdot 7\) we get \(\gcd(360, 84) = 2^2 \cdot 3 = 12\).</p>
+  <p>But that method needs the factorizations, and for very large numbers nobody knows how to find them quickly. This is the central fact of Lesson 3.3. Fortunately there is a method that never factors anything.</p>
+
+  <h2>Euclid's algorithm</h2>
+  <p>The algorithm rests on one observation.</p>
+
+  <aside class="callout definition">
+    <span class="callout-title">Key fact</span>
+    <p>If \(a = qb + r\), then \(\gcd(a, b) = \gcd(b, r)\). In particular, \(\gcd(a, b) = \gcd(b,\ a \bmod b)\).</p>
+  </aside>
+
+  <details class="proof">
+    <summary>Show me the proof: why the gcd doesn't change</summary>
+    <div class="proof-body">
+      <p>We show that the pairs \((a, b)\) and \((b, r)\) have exactly the same common divisors, so they have the same greatest one.</p>
+      <p>If \(d\) divides \(a\) and \(b\), then \(d\) divides \(r = a - qb\). So \(d\) is a common divisor of \(b\) and \(r\).</p>
+      <p>If \(d\) divides \(b\) and \(r\), then \(d\) divides \(a = qb + r\). So \(d\) is a common divisor of \(a\) and \(b\). <span class="qed">∎</span></p>
+    </div>
+  </details>
+
+  <p>So replace the pair \((a, b)\) by \((b, a \bmod b)\) and repeat. The numbers shrink every time, so eventually the remainder is 0. Since \(\gcd(g, 0) = g\), the last non-zero remainder is the answer. For \(\gcd(1071, 462)\):</p>
+  \[ \begin{aligned} 1071 &= 2 \cdot 462 + 147 \\ 462 &= 3 \cdot 147 + 21 \\ 147 &= 7 \cdot 21 + 0 \end{aligned} \]
+  <p>So \(\gcd(1071, 462) = \gcd(462, 147) = \gcd(147, 21) = \gcd(21, 0) = 21\). Three divisions, and no factoring.</p>
+
+  <figure class="widget">
+    <div class="euclid" data-a="1071" data-b="462" data-mode="gcd"></div>
+    <figcaption><strong>Figure 2.3</strong> · Euclid's algorithm. Each row divides the previous divisor by the previous remainder. The last non-zero remainder is the gcd. Try two numbers with 15 or 20 digits each.</figcaption>
+  </figure>
+
+  <h3>How fast is it?</h3>
+  <p>Try the figure with two 20-digit numbers. It usually needs a few dozen divisions. That is no accident: the remainders shrink at least as fast as halving every two steps.</p>
+
+  <details class="proof">
+    <summary>Show me the proof: the remainder halves at least every two steps</summary>
+    <div class="proof-body">
+      <p>Call three consecutive numbers in the algorithm \(x \gt y \gt z\), where \(z = x \bmod y\). We show \(z \lt x/2\).</p>
+      <p><strong>If \(y \le x/2\):</strong> the remainder is smaller than the divisor, so \(z \lt y \le x/2\).</p>
+      <p><strong>If \(y \gt x/2\):</strong> then \(y\) goes into \(x\) exactly once, so \(z = x - y \lt x - x/2 = x/2\).</p>
+      <p>Either way, two steps at least halve the numbers. Starting from \(b\), after \(2k\) steps the remainder is below \(b/2^k\), so the algorithm ends within about \(2\log_2 b\) steps. <span class="qed">∎</span></p>
+    </div>
+  </details>
+
+  <p>The number of steps grows with the <em>number of digits</em>, not with the size of the numbers. A 600-digit number is about \(2^{2000}\), so two 600-digit numbers need at most about 4,000 divisions: a few milliseconds for a computer. Keep that contrast in mind: <strong>finding the gcd of two huge numbers is easy, while finding the prime factors of one huge number is not.</strong></p>
+
+  <h2>Back to the clock</h2>
+  <p>In Lesson 2.1, repeatedly adding \(a = 5\) on a 12-position clock visited every position, while \(a = 4\) only reached 0, 4 and 8. Here is the general rule, as promised.</p>
+
+  <aside class="callout definition">
+    <span class="callout-title">Theorem</span>
+    <p>Start at 0 on a clock with \(n\) positions and repeatedly add \(a\). You visit every position if and only if \(\gcd(a, n) = 1\).</p>
+  </aside>
+
+  <p>The "only if" half is easy to see. Every position you reach is \(ka \bmod n = ka - qn\) for some \(k\) and \(q\). If \(d = \gcd(a, n)\) is bigger than 1, then \(d\) divides \(ka - qn\), so you only ever land on multiples of \(d\). With \(a = 4\) and \(n = 12\), \(d = 4\) and you are stuck on 0, 4 and 8. In general you visit exactly \(n/d\) positions.</p>
+
+  <details class="proof">
+    <summary>Show me the proof: the "if" half</summary>
+    <div class="proof-body">
+      <p>Suppose \(\gcd(a, n) = 1\). Consider the \(n\) values \(0,\ a,\ 2a,\ \dots,\ (n-1)a\), each reduced mod \(n\). We show they are all different. Then \(n\) different values among \(n\) positions must fill every position.</p>
+      <p>Suppose two were equal: \(ia \equiv ja \pmod n\) with \(0 \le i \lt j \le n - 1\). Then \(n\) divides \((j - i)a\).</p>
+      <p>Take any prime power \(p^e\) in the factorization of \(n\). It divides \((j-i)a\). The prime \(p\) does not divide \(a\), because then it would be a common factor of \(a\) and \(n\). So by unique factorization all \(e\) copies of \(p\) must come from \(j - i\). This holds for every prime power in \(n\), so \(n\) divides \(j - i\).</p>
+      <p>But \(0 \lt j - i \lt n\), and no multiple of \(n\) lies strictly between 0 and \(n\). Contradiction. <span class="qed">∎</span></p>
+    </div>
+  </details>
+
+  <p>Being coprime to the modulus will matter again and again: in the next lesson it decides which numbers you can divide by.</p>
+
+  <aside class="callout math-link">
+    <span class="callout-title">Math Link</span>
+    <p>Two problems look alike but behave completely differently. Given two 600-digit numbers, Euclid's algorithm finds their common factor in a few thousand steps. Given <em>one</em> 600-digit number that is the product of two primes, nobody knows how to find those primes in any reasonable time. Multiplying two primes is easy and splitting the product apart is, as far as anyone knows, infeasible. That is another one-way function, and it protects RSA (Lesson 3.3).</p>
+  </aside>
+
+  <section class="quiz" data-quiz-id="2.2" aria-labelledby="quiz-heading">
+    <h2 id="quiz-heading">Check your understanding</h2>
+    <p>Your first answer to each question is the one that counts. Each answer shows an explanation, so read it even when you're right.</p>
+    <script type="application/json" class="quiz-data">
+[
+  {
+    "id": "q1", "type": "numeric",
+    "prompt": "Compute \\(\\gcd(84, 120)\\).",
+    "correct": 12,
+    "explanation": "Euclid: \\(120 = 1 \\cdot 84 + 36\\), \\(84 = 2 \\cdot 36 + 12\\), \\(36 = 3 \\cdot 12 + 0\\). The last non-zero remainder is 12. Check with factorizations: \\(84 = 2^2 \\cdot 3 \\cdot 7\\) and \\(120 = 2^3 \\cdot 3 \\cdot 5\\) share \\(2^2 \\cdot 3 = 12\\)."
+  },
+  {
+    "id": "q2", "type": "numeric",
+    "prompt": "Use Euclid's algorithm to compute \\(\\gcd(252, 198)\\).",
+    "correct": 18,
+    "explanation": "\\(252 = 1 \\cdot 198 + 54\\), \\(198 = 3 \\cdot 54 + 36\\), \\(54 = 1 \\cdot 36 + 18\\), \\(36 = 2 \\cdot 18 + 0\\). The gcd is 18."
+  },
+  {
+    "id": "q3", "type": "mc",
+    "prompt": "Which of these numbers is prime?",
+    "choices": ["91", "87", "97", "51"],
+    "correct": 2,
+    "explanation": "\\(91 = 7 \\cdot 13\\), \\(87 = 3 \\cdot 29\\) and \\(51 = 3 \\cdot 17\\). For 97, it is enough to try primes up to \\(\\sqrt{97} \\approx 9.8\\): 2, 3, 5 and 7 don't divide it, so 97 is prime. (If 97 had a factor bigger than 9.8, its partner factor would be smaller than 9.8, and we'd have found it.)"
+  },
+  {
+    "id": "q4", "type": "mc",
+    "prompt": "On a clock with \\(n = 15\\) positions, you start at 0 and repeatedly add \\(a\\). Which \\(a\\) visits all 15 positions?",
+    "choices": ["\\(a = 6\\)", "\\(a = 9\\)", "\\(a = 10\\)", "\\(a = 8\\)"],
+    "correct": 3,
+    "explanation": "You visit every position exactly when \\(\\gcd(a, 15) = 1\\). \\(\\gcd(6, 15) = 3\\), \\(\\gcd(9, 15) = 3\\) and \\(\\gcd(10, 15) = 5\\), but \\(\\gcd(8, 15) = 1\\)."
+  },
+  {
+    "id": "q5", "type": "numeric",
+    "prompt": "On the same 15-position clock, how many different positions do you visit (counting 0) if you repeatedly add \\(a = 6\\)?",
+    "correct": 5,
+    "explanation": "\\(\\gcd(6, 15) = 3\\), so you only land on multiples of 3, and you visit \\(15 / 3 = 5\\) positions: 0, 6, 12, 3, 9. You can check this on the clock in Lesson 2.1."
+  },
+  {
+    "id": "q6", "type": "mc",
+    "prompt": "Roughly what fraction of 100-digit numbers are prime?",
+    "choices": ["About 1 in 2", "About 1 in 23", "About 1 in 230", "About 1 in \\(10^{50}\\)"],
+    "correct": 2,
+    "explanation": "Near \\(N\\), about 1 number in \\(\\ln N\\) is prime. For \\(N = 10^{100}\\), \\(\\ln N = 100 \\ln 10 \\approx 230\\). Primes are rarer than among small numbers, but still easy to find by trying random candidates."
+  },
+  {
+    "id": "q7", "type": "mc",
+    "prompt": "Which statement best describes the difference between finding \\(\\gcd(a, b)\\) and factoring for 600-digit numbers?",
+    "choices": [
+      "Both are fast, because computers are fast.",
+      "The gcd is fast because Euclid's algorithm never needs the prime factors; factoring has no known fast method.",
+      "Both are slow, because 600-digit numbers have too many possible divisors.",
+      "The gcd is slow, because you need to factor both numbers first."
+    ],
+    "correct": 1,
+    "explanation": "Euclid's algorithm takes a number of steps proportional to the number of digits, about 4,000 at most here. The factorization method of computing the gcd would be hopeless, but Euclid avoids it entirely. Factoring a single large number has no comparable shortcut, and that gap is what RSA relies on."
+  }
+]
+    </script>
+  </section>
+
+  <nav class="lesson-footer" id="lesson-footer" aria-label="Lesson navigation"></nav>
+</main>
+
+<script src="../../assets/vendor/katex/katex.min.js"></script>
+<script src="../../assets/vendor/katex/auto-render.min.js"></script>
+<script src="../../assets/js/core.js"></script>
+<script src="../../assets/js/widgets/euclid.js"></script>
+</body>
+</html>

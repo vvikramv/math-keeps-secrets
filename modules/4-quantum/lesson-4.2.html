@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>4.2 Shor’s algorithm · The Math That Keeps Secrets</title>
+  <link rel="stylesheet" href="../../assets/vendor/katex/katex.min.css">
+  <link rel="stylesheet" href="../../assets/css/style.css">
+</head>
+<body data-root="../../" data-lesson="4.2">
+
+<header class="site-header">
+  <div class="inner">
+    <a class="brand" href="../../index.html">The Math That Keeps Secrets</a>
+    <span class="crumb">Module 4 · The quantum threat</span>
+  </div>
+</header>
+
+<main>
+  <p class="eyebrow">Lesson 4.2</p>
+  <h1>Shor’s algorithm</h1>
+  <p class="lede">In 1994 the mathematician Peter Shor showed that a quantum computer could factor large numbers quickly. The surprise is how little of his algorithm is quantum. Almost all of it is number theory you already know from Module 2. The quantum computer is needed for exactly one step: finding the period of a repeating sequence.</p>
+
+  <aside class="callout objectives">
+    <span class="callout-title">By the end of this lesson you can</span>
+    <ul>
+      <li>find the period of \(a^x \bmod N\) for small \(N\);</li>
+      <li>use the period and the gcd to factor \(N\), and prove why it works. <strong>This is the most important objective.</strong></li>
+      <li>explain which step needs a quantum computer and, in outline, how interference finds a period;</li>
+      <li>explain why the same idea breaks Diffie–Hellman and elliptic curves too.</li>
+    </ul>
+  </aside>
+
+  <h2>Factoring hides a period</h2>
+  <p>Take the number to factor, \(N\), and any \(a\) with \(\gcd(a, N) = 1\). List the powers \(a^1, a^2, a^3, \dots \bmod N\). Lesson 2.1 showed that such a sequence must eventually return to 1 and then repeat. The number of steps it takes is the <strong>period</strong> \(r\) (also called the order of \(a\)): the smallest \(r \ge 1\) with \(a^r \equiv 1 \pmod N\).</p>
+  <p>For \(N = 15\) and \(a = 7\): \(7, 49 \equiv 4, 28 \equiv 13, 91 \equiv 1\). So \(r = 4\). Here's why that helps. Since \(7^4 \equiv 1\),</p>
+  \[ 7^4 - 1 = (7^2 - 1)(7^2 + 1) \equiv 0 \pmod{15}. \]
+  <p>Reducing, \(7^2 = 49 \equiv 4\), so \(15\) divides \((4 - 1)(4 + 1) = 3 \cdot 5\). Neither 3 nor 5 is a multiple of 15, so each must contain part of 15. Euclid's algorithm (Lesson 2.2) pulls the parts out: \(\gcd(3, 15) = 3\) and \(\gcd(5, 15) = 5\). The factors.</p>
+
+  <aside class="callout definition">
+    <span class="callout-title">Factoring from a period</span>
+    <ol>
+      <li>Pick \(a\) at random. If \(\gcd(a, N) > 1\), that's already a factor (a lucky break).</li>
+      <li>Find the period \(r\) of \(a^x \bmod N\).</li>
+      <li>If \(r\) is odd, or \(a^{r/2} \equiv -1 \pmod N\), pick another \(a\).</li>
+      <li>Otherwise \(\gcd(a^{r/2} - 1, N)\) and \(\gcd(a^{r/2} + 1, N)\) are factors of \(N\) other than 1 and \(N\).</li>
+    </ol>
+  </aside>
+
+  <details class="proof">
+    <summary>Show me the proof</summary>
+    <div class="proof-body">
+      <p>Let \(h = a^{r/2} \bmod N\). Since \(a^r \equiv 1\), we have \(h^2 \equiv 1\), so \(N\) divides \(h^2 - 1 = (h - 1)(h + 1)\).</p>
+      <p>\(N\) does not divide \(h - 1\): otherwise \(a^{r/2} \equiv 1\), contradicting that \(r\) is the <em>smallest</em> exponent giving 1. And \(N\) does not divide \(h + 1\), because step 3 excluded \(h \equiv -1\).</p>
+      <p>So \(N\) divides the product but neither factor. By unique factorization (Lesson 2.2), some prime factor of \(N\) must divide \(h - 1\), and some must divide \(h + 1\); and neither of these numbers contains all of \(N\). Hence \(\gcd(h - 1, N)\) is a divisor of \(N\) other than 1 or \(N\), and likewise for \(h + 1\). <span class="qed">∎</span></p>
+    </div>
+  </details>
+
+  <p>How often does step 3 send you back? For \(N\) with at least two different odd prime factors, it can be proved that at least half of all choices of \(a\) work. A few tries are almost always enough. Try it in Figure 4.2, including the RSA modulus from Lesson 3.3.</p>
+
+  <figure class="widget">
+    <div class="shor" data-n="15" data-a="7"></div>
+    <figcaption><strong>Figure 4.2</strong> · The classical part of Shor's algorithm. The dots are \(a^x \bmod N\); the green dashed lines mark where the value returns to 1, one period apart. The steps below the plot turn the period into factors. Try \(N = 3233\), the RSA modulus \(61 \times 53\) from Lesson 3.3, with \(a = 3\) and then \(a = 2\).</figcaption>
+  </figure>
+
+  <p>With \(N = 3233\) and \(a = 3\), the period is 260, and \(3^{130} \bmod 3233 = 794\). Then \(\gcd(793, 3233) = 61\) and \(\gcd(795, 3233) = 53\). The private key of Lesson 3.3 has fallen. With \(a = 2\) the period is 780 and \(2^{390} \equiv -1\), one of the unlucky cases.</p>
+
+  <h2>The one hard step</h2>
+  <p>Everything above is fast with Module 2's tools: random choices, fast exponentiation (Lesson 2.4) and Euclid's algorithm, all polynomial in the number of digits. Except step 2. Finding the period by listing powers can take as many steps as \(N\) itself, and for a 617-digit \(N\) that's far worse even than trial division. No ordinary method finds periods like this efficiently. That's the gap a quantum computer fills.</p>
+
+  <h3>How a quantum computer finds the period</h3>
+  <p>In outline, with the details left to a university course:</p>
+  <ol>
+    <li><strong>Superpose.</strong> Put a register of qubits into an equal superposition of all exponents \(x = 0, 1, 2, \dots, Q - 1\), for some \(Q\) much larger than \(N\).</li>
+    <li><strong>Compute.</strong> Compute \(a^x \bmod N\) into a second register, for all \(x\) at once. This is ordinary square-and-multiply, done with quantum gates.</li>
+    <li><strong>Measure the second register.</strong> You get some value \(v\), and the first register collapses to only those \(x\) with \(a^x \equiv v\). Those are \(x_0, x_0 + r, x_0 + 2r, \dots\): a superposition that repeats every \(r\).</li>
+    <li><strong>Fourier transform.</strong> Apply the <em>quantum Fourier transform</em>, a sequence of gates that does for amplitudes what a spectrum analyser does for sound: it turns "repeats every \(r\) steps" into "has frequency \(1/r\)". Amplitudes at frequencies that fit the period reinforce; all others cancel. This is interference, exactly as in Lesson 4.1, on a grand scale.</li>
+    <li><strong>Measure.</strong> The result is, with high probability, close to a multiple of \(Q/r\). A classical calculation (continued fractions) recovers \(r\) from it, sometimes after a couple of repeats.</li>
+  </ol>
+  <p>The number of gates grows roughly like the cube of the number of digits of \(N\): polynomial, not exponential. That is the change Lesson 2.6 said no faster ordinary computer could make.</p>
+
+  <aside class="callout simplification">
+    <span class="callout-title">Simplification</span>
+    <p>This outline skips how the gates are built, why the Fourier transform can be done with few gates, and the error correction needed in practice. It also uses "roughly the cube" for a cost whose exact form depends on how the arithmetic is done. The key point is accurate: the quantum computer does the period-finding, and ordinary number theory does the rest.</p>
+  </aside>
+
+
+  <h2>Discrete logarithms fall too</h2>
+  <p>Diffie–Hellman and elliptic curves don't use factoring, but they hide a period of the same kind. Suppose the eavesdropper sees \(A = g^a \bmod p\) and wants \(a\). Consider the function of <em>two</em> exponents</p>
+  \[ f(x, y) = g^x \cdot A^{y} \bmod p = g^{x + ay} \bmod p. \]
+  <p>Its value doesn't change if you increase \(x\) by \(a\) and decrease \(y\) by 1, because \(x + ay\) stays the same. So \(f\) repeats along the direction \((a, -1)\), and that direction contains the secret. A two-dimensional version of the period-finding step reveals it. The same works with points on an elliptic curve, replacing \(g^x A^y\) by \(xG + yA\).</p>
+  <p>So a large quantum computer would break <strong>all three</strong> public-key systems in the handshake: RSA, finite-field Diffie–Hellman and elliptic-curve Diffie–Hellman (along with ECDSA signatures). Elliptic curves, with their smaller numbers, would actually fall first: estimates suggest fewer qubits are needed to break a 256-bit curve than a 2048-bit RSA key.</p>
+
+  <aside class="callout math-link">
+    <span class="callout-title">Math Link</span>
+    <p>Shor's algorithm is a tour of Module 2. Periods of powers (Lessons 2.1 and 2.5), the factorization \(h^2 - 1 = (h-1)(h+1)\), unique factorization and Euclid's algorithm (Lesson 2.2), fast exponentiation (Lesson 2.4). The quantum computer contributes one thing: it finds the period, using interference. The repeating cycles that made modular arithmetic so useful for building one-way functions are exactly the weakness a quantum computer exploits. Module 5 needs mathematics with no hidden cycle to find.</p>
+  </aside>
+
+  <section class="quiz" data-quiz-id="4.2" aria-labelledby="quiz-heading">
+    <h2 id="quiz-heading">Check your understanding</h2>
+    <p>Your first answer to each question is the one that counts. Each answer shows an explanation, so read it even when you're right.</p>
+    <script type="application/json" class="quiz-data">
+[
+  {
+    "id": "q1", "type": "numeric",
+    "prompt": "What is the period of \\(2^x \\bmod 15\\)? (The smallest \\(r \\ge 1\\) with \\(2^r \\equiv 1\\).)",
+    "correct": 4,
+    "explanation": "\\(2, 4, 8, 16 \\equiv 1\\). So \\(r = 4\\)."
+  },
+  {
+    "id": "q2", "type": "numeric",
+    "prompt": "Continue with \\(N = 15\\), \\(a = 2\\), \\(r = 4\\). Compute \\(h = 2^{r/2} \\bmod 15\\), then \\(\\gcd(h - 1, 15)\\). What factor do you get?",
+    "correct": 3,
+    "explanation": "\\(h = 2^2 = 4\\). Then \\(\\gcd(3, 15) = 3\\), and \\(\\gcd(5, 15) = 5\\) gives the other factor."
+  },
+  {
+    "id": "q3", "type": "numeric",
+    "prompt": "Find the period of \\(2^x \\bmod 21\\).",
+    "correct": 6,
+    "explanation": "\\(2, 4, 8, 16, 32 \\equiv 11, 22 \\equiv 1\\). So \\(r = 6\\). Then \\(2^3 = 8\\), \\(\\gcd(7, 21) = 7\\) and \\(\\gcd(9, 21) = 3\\)."
+  },
+  {
+    "id": "q4", "type": "mc",
+    "prompt": "Which step of Shor's algorithm needs a quantum computer?",
+    "choices": ["Choosing \\(a\\) at random", "Computing a gcd", "Finding the period \\(r\\) of \\(a^x \\bmod N\\)", "Checking whether \\(r\\) is even"],
+    "correct": 2,
+    "explanation": "Everything else is fast on an ordinary computer. Finding the period classically can take about \\(N\\) steps, which is exponential in the number of digits."
+  },
+  {
+    "id": "q5", "type": "mc",
+    "prompt": "In the proof, why must \\(\\gcd(h - 1, N)\\) be a factor other than 1 or \\(N\\)?",
+    "choices": ["Because \\(h - 1\\) is prime", "Because \\(N\\) divides \\((h-1)(h+1)\\) but divides neither factor alone, so each factor shares part, but not all, of \\(N\\)", "Because \\(h\\) is even", "Because \\(r\\) is the period"],
+    "correct": 1,
+    "explanation": "If \\(\\gcd(h-1, N)\\) were 1, all of \\(N\\)'s prime factors would have to divide \\(h + 1\\), so \\(N\\) would divide \\(h + 1\\), which step 3 ruled out. And it can't be \\(N\\), since \\(N\\) doesn't divide \\(h - 1\\)."
+  },
+  {
+    "id": "q6", "type": "mc",
+    "prompt": "Why does Shor's algorithm also threaten elliptic-curve Diffie–Hellman, which has nothing to do with factoring?",
+    "choices": ["Because elliptic curves use RSA inside", "Because the discrete logarithm hides a period too: \\(xG + yA\\) repeats along a direction that reveals the secret", "Because elliptic curve keys are short", "It doesn't threaten elliptic curves"],
+    "correct": 1,
+    "explanation": "The function \\(f(x, y) = xG + yA\\), with \\(A = aG\\), is unchanged by \\((x, y) \\to (x + a, y - 1)\\). A two-dimensional period-finding step reveals \\(a\\)."
+  },
+  {
+    "id": "q7", "type": "mc",
+    "prompt": "You choose \\(a\\) with \\(a^{r/2} \\equiv -1 \\pmod N\\). What happens?",
+    "choices": ["You get the factors anyway", "The gcds give only 1 and \\(N\\); you pick a new \\(a\\) and try again", "The algorithm proves \\(N\\) is prime", "The quantum computer fails permanently"],
+    "correct": 1,
+    "explanation": "Then \\(h + 1 \\equiv 0\\), so \\(\\gcd(h+1, N) = N\\) and \\(\\gcd(h-1, N) = 1\\): no information. At least half of all \\(a\\) avoid this, so a new choice usually works."
+  }
+]
+    </script>
+  </section>
+
+  <nav class="lesson-footer" id="lesson-footer" aria-label="Lesson navigation"></nav>
+</main>
+
+<script src="../../assets/vendor/katex/katex.min.js"></script>
+<script src="../../assets/vendor/katex/auto-render.min.js"></script>
+<script src="../../assets/js/core.js"></script>
+<script src="../../assets/js/widgets/shor.js"></script>
+</body>
+</html>

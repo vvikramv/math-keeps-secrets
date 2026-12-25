@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>1.4 Hashing: fingerprints, not locks · The Math That Keeps Secrets</title>
+  <link rel="stylesheet" href="../../assets/vendor/katex/katex.min.css">
+  <link rel="stylesheet" href="../../assets/css/style.css">
+</head>
+<body data-root="../../" data-lesson="1.4">
+
+<header class="site-header">
+  <div class="inner">
+    <a class="brand" href="../../index.html">The Math That Keeps Secrets</a>
+    <span class="crumb">Module 1 · What is cryptography for?</span>
+  </div>
+</header>
+
+<main>
+  <p class="eyebrow">Lesson 1.4</p>
+  <h1>Hashing: fingerprints, not locks</h1>
+  <p class="lede">The third basic tool of cryptography doesn't hide anything and has no key. A hash function turns any data into a short fingerprint, and it's what lets a computer check whether data has been changed, and lets a website check your password without storing it.</p>
+
+  <aside class="callout objectives">
+    <span class="callout-title">By the end of this lesson you can</span>
+    <ul>
+      <li>define a hash function and list the properties a cryptographic hash must have;</li>
+      <li>explain the avalanche effect and recognise it in SHA-256 output;</li>
+      <li>use the pigeonhole principle to show that collisions must exist, and explain why that doesn't make a hash insecure;</li>
+      <li>describe how hashes protect downloads and stored passwords, and why hashing is not encryption.</li>
+    </ul>
+  </aside>
+
+  <h2>What a hash function does</h2>
+  <aside class="callout definition">
+    <span class="callout-title">Definition</span>
+    <p>A <strong>hash function</strong> \(H\) takes an input of any length (a word, a photo, an entire film) and produces an output of fixed length, called the <strong>hash</strong> or <strong>digest</strong>.</p>
+  </aside>
+  <p>The hash function used most widely today is <strong>SHA-256</strong>, a published standard. Its output is always 256 bits, usually written as 64 hexadecimal digits. (Each hex digit, 0–9 then a–f, stands for 4 bits, and \(64 \times 4 = 256\).) Whether you hash one letter or a 4 GB video, you get 64 hex digits back.</p>
+  <p>A hash is like a fingerprint: a small thing that identifies a large thing. If two files have different fingerprints, they're definitely different. If they have the same fingerprint, then, for a good hash function, you can be confident they're the same.</p>
+
+  <h2>A bad hash function</h2>
+  <p>To see what makes a hash function good, start with a bad one. Number the letters \(A = 0, \dots, Z = 25\), and define the hash of a word as the sum of its letters, mod 26:</p>
+  \[ h(\text{word}) = (\text{sum of letter values}) \bmod 26. \]
+  <p>For LISTEN: \(11 + 8 + 18 + 19 + 4 + 13 = 73\), and \(73 \bmod 26 = 21\). It takes any input and gives a fixed-size output, so it is technically a hash function. But it fails as a fingerprint in two ways:</p>
+  <ul>
+    <li><strong>Collisions are easy to find.</strong> SILENT has the same letters as LISTEN, so the same sum and the same hash. Any rearrangement of the letters collides.</li>
+    <li><strong>It's easy to run backwards.</strong> Want a word with hash 0? Try "A". Want hash 5? Try "F". You can produce an input for any desired output instantly.</li>
+  </ul>
+
+  <h2>What a cryptographic hash must do</h2>
+  <aside class="callout definition">
+    <span class="callout-title">Properties of a cryptographic hash function</span>
+    <ul>
+      <li><strong>Deterministic and fast:</strong> the same input always gives the same output, and computing it is quick.</li>
+      <li><strong>Preimage resistant (one-way):</strong> given a hash value \(y\), it is infeasible to find any input \(x\) with \(H(x) = y\).</li>
+      <li><strong>Second-preimage resistant:</strong> given an input \(x\), it is infeasible to find a different input \(x'\) with \(H(x') = H(x)\).</li>
+      <li><strong>Collision resistant:</strong> it is infeasible to find <em>any</em> two different inputs with the same hash.</li>
+    </ul>
+  </aside>
+  <p>In practice, these properties come with a striking behaviour called the <strong>avalanche effect</strong>: changing even one character of the input changes about half the bits of the output, in a pattern that looks completely random. There's no "close" in hash land. Similar inputs give unrelated outputs, so the output tells you nothing about the input.</p>
+
+  <figure class="widget">
+    <div class="hash-compare" data-a="Pay $50 to account 40213" data-b="Pay $60 to account 40213"></div>
+    <figcaption><strong>Figure 1.3</strong> · Real SHA-256, computed in your browser. Hex digits that differ between the two hashes are highlighted. Edit either message: try changing one letter, adding a space, or making them identical.</figcaption>
+  </figure>
+
+  <p>Changing $50 to $60 changes roughly half of the 256 output bits. Compare that with the bad hash, where swapping letters around changes nothing at all.</p>
+
+  <h2>Collisions must exist</h2>
+  <p>Here is a puzzle. SHA-256 has \(2^{256}\) possible outputs, but there are infinitely many possible inputs. So many inputs must share each output, and collisions must exist. How can SHA-256 be "collision resistant"?</p>
+  <aside class="callout definition">
+    <span class="callout-title">The pigeonhole principle</span>
+    <p>If more than \(m\) objects are placed into \(m\) boxes, at least one box contains two or more objects.</p>
+  </aside>
+  <p>Hash \(2^{256} + 1\) different inputs, and by the pigeonhole principle at least two must share an output. Collisions certainly exist.</p>
+  <p>The resolution is the difference between <em>existing</em> and <em>being found</em>. Collision resistance doesn't claim there are no collisions. It claims nobody can <em>find</em> one. The number \(2^{256} \approx 1.16 \times 10^{77}\) is within a few powers of ten of the estimated number of atoms in the observable universe (around \(10^{80}\)). Collisions are scattered through that space with no pattern anyone knows how to exploit. Even the cleverest known general method, which Lesson 3.5 covers using the birthday paradox, would need about \(2^{128}\) hash computations. Nobody has ever found a SHA-256 collision.</p>
+
+  <aside class="callout simplification">
+    <span class="callout-title">Not every hash function survived</span>
+    <p>Older hash functions such as MD5 and SHA-1 were once trusted, but researchers found mathematical shortcuts, and real collisions for both have been produced (for SHA-1, publicly in 2017). They are no longer used for security. A hash function's strength is a claim that keeps being tested, which is why standards change over time.</p>
+  </aside>
+
+
+  <h2>What hashes are used for</h2>
+  <h3>Checking that data hasn't changed</h3>
+  <p>Software sites often publish the SHA-256 hash of each download. After downloading, you compute the hash yourself; if it matches, the file is exactly what was published, down to the last bit. Because of collision and second-preimage resistance, nobody could have produced a tampered file with the same hash. That provides <strong>integrity</strong> (Lesson 1.1).</p>
+
+  <h3>Storing passwords</h3>
+  <p>A well-run website doesn't store your password. It stores its hash. When you log in, the site hashes what you typed and compares that with the stored hash. If the database is stolen, the attacker gets hashes, and preimage resistance means they can't simply run the hash backwards. Their only option is to guess passwords, hash each guess and look for a match, which is exactly the guessing game from Lesson 1.2.</p>
+
+  <aside class="callout simplification">
+    <span class="callout-title">Simplification</span>
+    <p>Real password storage adds two things. First, a random <strong>salt</strong> is added to each password before hashing, so identical passwords don't produce identical hashes. Second, it uses a deliberately <em>slow</em> hash function rather than a fast one like SHA-256. That is the "slow password hash" in the calculator in Lesson 1.2: it moves an attacker from billions of guesses per second down to thousands.</p>
+  </aside>
+
+  <h3>As a building block</h3>
+  <p>Hashes appear inside nearly every larger cryptographic system. Digital signatures sign the <em>hash</em> of a message rather than the whole message. HTTPS uses hashes to derive keys and to detect tampering (Lesson 3.5).</p>
+
+  <h2>Hashing is not encryption</h2>
+  <p>It's a common mix-up, so it's worth being precise. Encryption is designed to be reversed by someone with the key. Hashing has no key and is designed never to be reversed by anyone. A website that can email you your forgotten password is not hashing it, and that's a bad sign.</p>
+
+  <aside class="callout math-link">
+    <span class="callout-title">Math Link</span>
+    <p>A cryptographic hash is a <strong>one-way function</strong>: easy to compute, infeasible to reverse, with no trapdoor at all. The <strong>pigeonhole principle</strong> proves that collisions exist; security depends on the fact that nobody can <em>find</em> them in a space of \(2^{256}\) outputs. That gap between "a solution exists" and "a solution can be found" is the idea the whole course rests on. Lesson 2.1 builds the first one-way function from ordinary arithmetic.</p>
+  </aside>
+
+  <section class="quiz" data-quiz-id="1.4" aria-labelledby="quiz-heading">
+    <h2 id="quiz-heading">Check your understanding</h2>
+    <p>Your first answer to each question is the one that counts.</p>
+    <script type="application/json" class="quiz-data">
+[
+  {
+    "id": "q1", "type": "numeric",
+    "prompt": "A SHA-256 hash is 256 bits. How many hexadecimal digits does it take to write it out?",
+    "correct": 64,
+    "explanation": "Each hex digit represents 4 bits, so \\(256 / 4 = 64\\) hex digits. That's true whether the input is a single letter or a whole film."
+  },
+  {
+    "id": "q2", "type": "numeric",
+    "prompt": "Using the bad hash from the lesson, \\(h(\\text{word}) = (\\text{sum of letter values}) \\bmod 26\\) with \\(A = 0, \\dots, Z = 25\\), compute \\(h(\\text{HASH})\\).",
+    "correct": 6,
+    "explanation": "H = 7, A = 0, S = 18, H = 7. The sum is \\(32\\), and \\(32 \\bmod 26 = 6\\)."
+  },
+  {
+    "id": "q3", "type": "mc",
+    "prompt": "Using the same bad hash, which word has the same hash as LISTEN?",
+    "choices": ["LISTENS", "SILENT", "LISTED", "LIST"],
+    "correct": 1,
+    "explanation": "SILENT uses exactly the same letters, so the sum (73) and the hash (21) are the same. That's a collision you can find without any calculation, which is why this is a terrible hash. (The others give 13, 11 and 4.)"
+  },
+  {
+    "id": "q4", "type": "mc",
+    "prompt": "SHA-256 has \\(2^{256}\\) possible outputs and infinitely many possible inputs. What follows?",
+    "choices": [
+      "SHA-256 has no collisions.",
+      "Collisions must exist, but nobody knows how to find one.",
+      "Collisions are easy to find, so SHA-256 is insecure.",
+      "Every input has a unique hash."
+    ],
+    "correct": 1,
+    "explanation": "By the pigeonhole principle, collisions must exist. Security rests on the fact that finding one is infeasible: no method is known that does meaningfully better than about \\(2^{128}\\) attempts."
+  },
+  {
+    "id": "q5", "type": "mc",
+    "prompt": "You change one character of a long message and recompute its SHA-256 hash. About how many of the 256 output bits do you expect to change?",
+    "choices": ["Exactly 1", "About 8", "About 128", "All 256"],
+    "correct": 2,
+    "explanation": "This is the avalanche effect: each output bit flips with probability about \\(\\tfrac12\\), so about half (around 128) change, and which ones change looks random. If all 256 always flipped, that would be a pattern too."
+  },
+  {
+    "id": "q6", "type": "mc",
+    "prompt": "A website stores only the SHA-256-based hash of each user's password. You click \"Forgot password\". What should the site be able to do?",
+    "choices": [
+      "Email you your old password.",
+      "Decrypt the stored hash to show you your password.",
+      "Let you set a new password (for example, through a reset link), because it can't recover the old one.",
+      "Nothing: the account is lost forever."
+    ],
+    "correct": 2,
+    "explanation": "Hashing can't be reversed, so the site truly doesn't know your password. It can only let you choose a new one, whose hash it then stores. A site that can email you your old password is storing it in a recoverable form, which is a bad sign."
+  }
+]
+    </script>
+  </section>
+
+  <nav class="lesson-footer" id="lesson-footer" aria-label="Lesson navigation"></nav>
+</main>
+
+<script src="../../assets/vendor/katex/katex.min.js"></script>
+<script src="../../assets/vendor/katex/auto-render.min.js"></script>
+<script src="../../assets/js/lib/sha256.js"></script>
+<script src="../../assets/js/core.js"></script>
+<script src="../../assets/js/widgets/hash-compare.js"></script>
+</body>
+</html>

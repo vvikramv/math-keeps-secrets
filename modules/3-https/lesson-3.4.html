@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>3.4 Encrypting the data: AES · The Math That Keeps Secrets</title>
+  <link rel="stylesheet" href="../../assets/vendor/katex/katex.min.css">
+  <link rel="stylesheet" href="../../assets/css/style.css">
+</head>
+<body data-root="../../" data-lesson="3.4">
+
+<header class="site-header">
+  <div class="inner">
+    <a class="brand" href="../../index.html">The Math That Keeps Secrets</a>
+    <span class="crumb">Module 3 · Dissecting HTTPS</span>
+  </div>
+</header>
+
+<main>
+  <p class="eyebrow">Lesson 3.4</p>
+  <h1>Encrypting the data: AES</h1>
+  <p class="lede">The handshake ends with a shared key. Everything after it, every page, image and password, is encrypted with a symmetric cipher using that key. This lesson starts with the one cipher that is provably unbreakable, explains why nobody uses it, and then opens up the cipher everybody does use.</p>
+
+  <aside class="callout objectives">
+    <span class="callout-title">By the end of this lesson you can</span>
+    <ul>
+      <li>compute XOR and explain why the one-time pad is perfectly secure but impractical;</li>
+      <li>explain what a block cipher is, and what confusion and diffusion mean;</li>
+      <li>name the four steps of an AES round and what each one contributes;</li>
+      <li>do addition and multiplication in the finite field AES uses (optional sidebar);</li>
+      <li>explain why a block cipher needs a mode such as GCM, and why a nonce must never repeat.</li>
+    </ul>
+  </aside>
+
+  <h2>XOR and the one-time pad</h2>
+  <p>Computers store everything as bits. The basic operation of symmetric cryptography on bits is <strong>exclusive or</strong>, written \(\oplus\): \(0 \oplus 0 = 0\), \(0 \oplus 1 = 1\), \(1 \oplus 0 = 1\) and \(1 \oplus 1 = 0\). In words, the result is 1 when the bits differ. It's addition mod 2, applied bit by bit with no carrying.</p>
+  <p>XOR undoes itself: \((m \oplus k) \oplus k = m\), because \(k \oplus k = 0\). That makes a cipher. Encrypt a message \(m\) by XORing it with a key \(k\) of the same length; decrypt by XORing with \(k\) again.</p>
+  \[ \begin{array}{rl} m = & 1011 \\ k = & 0110 \\ \hline m \oplus k = & 1101 \end{array} \]
+  <p>If the key is chosen completely at random, is as long as the message, and is <em>never used again</em>, this is the <strong>one-time pad</strong>, and it has a remarkable property.</p>
+
+  <aside class="callout definition">
+    <span class="callout-title">Perfect secrecy</span>
+    <p>A cipher is <em>perfectly secret</em> if the ciphertext gives no information at all about the message: every possible message is exactly as likely after seeing the ciphertext as before. Claude Shannon proved in 1949 that the one-time pad has this property.</p>
+  </aside>
+
+  <details class="proof">
+    <summary>Show me the proof</summary>
+    <div class="proof-body">
+      <p>Fix a ciphertext \(c\) of length \(L\) bits, and any candidate message \(m\) of the same length. There is exactly one key that encrypts \(m\) to \(c\), namely \(k = m \oplus c\). The key was chosen uniformly from all \(2^L\) possibilities, so every candidate message has the same chance, \(2^{-L}\), of producing \(c\).</p>
+      <p>So seeing \(c\) doesn't make any message more or less likely than any other. The eavesdropper learns only the length. Even unlimited computing power doesn't help: trying every key produces every possible message, with nothing to tell the right one apart. <span class="qed">∎</span></p>
+    </div>
+  </details>
+
+  <p>So why isn't the whole internet encrypted with one-time pads? Because the key has to be as long as all the data you'll ever send, delivered in advance through some secure channel, and never reused. Streaming one film would need gigabytes of shared key. That is the key distribution problem of Lesson 1.3, at its worst.</p>
+  <p>And reuse is fatal. If two messages are encrypted with the same pad, the eavesdropper computes</p>
+  \[ c_1 \oplus c_2 = (m_1 \oplus k) \oplus (m_2 \oplus k) = m_1 \oplus m_2. \]
+  <p>The key has cancelled out, leaving two messages tangled together, and the statistics of language (Lesson 0.1) are usually enough to pull them apart.</p>
+
+  <aside class="callout sidebar">
+    <span class="callout-title">A pad used twice</span>
+    <p>In the 1940s, Soviet intelligence reused some one-time pad pages under wartime pressure. American and British codebreakers spotted the reuse, and over several decades their project, codenamed VENONA, decrypted parts of thousands of messages, exposing a number of spies.</p>
+  </aside>
+
+
+  <h2>Block ciphers: a short key that acts like a long one</h2>
+  <p>Practical ciphers give up perfect secrecy in exchange for a short key. A <strong>block cipher</strong> takes a fixed-size block of data (for AES, 128 bits, or 16 bytes) and a key (128 or 256 bits), and scrambles the block. For each key it's a permutation: every possible input block maps to a different output block, so decryption can run it backwards.</p>
+  <p>The goal is that, without the key, the cipher is indistinguishable from a randomly chosen permutation. There are \(2^{128}\) possible keys, so trying them all is hopeless (Lesson 2.6). And the design must leave no shortcut. Shannon named the two properties a good cipher needs:</p>
+  <ul>
+    <li><strong>Confusion:</strong> the relationship between the key and the ciphertext is so tangled that no equation links them simply.</li>
+    <li><strong>Diffusion:</strong> every bit of the input influences every bit of the output, so patterns are smeared across the whole block. Change one input bit and about half the output bits should change, unpredictably. This is the same <strong>avalanche effect</strong> you saw in SHA-256 in Lesson 1.4.</li>
+  </ul>
+
+  <h2>Inside AES</h2>
+  <p>AES, the Advanced Encryption Standard, was designed by two Belgian cryptographers, Joan Daemen and Vincent Rijmen. It won an open, years-long public competition run by the US National Institute of Standards and Technology (NIST), which published it as a standard in 2001. It is now the most widely used cipher in the world, built into the hardware of most laptop and phone processors.</p>
+  <p>AES arranges the 16 bytes of a block in a 4 × 4 grid called the <em>state</em>, and applies a sequence of <strong>rounds</strong>: 10 for a 128-bit key, 14 for a 256-bit key. Each round has four steps.</p>
+  <ol>
+    <li><strong>SubBytes.</strong> Replace every byte using a fixed substitution table, the S-box. This is the only step that isn't a linear function of its input, and it provides confusion. The table isn't arbitrary: each byte is replaced by its multiplicative inverse in a finite field (see the sidebar), then lightly scrambled.</li>
+    <li><strong>ShiftRows.</strong> Shift row 0 of the grid by 0 places, row 1 by 1, row 2 by 2 and row 3 by 3, wrapping around. This moves bytes between columns.</li>
+    <li><strong>MixColumns.</strong> Replace each column by a fixed combination of its four bytes, so every output byte depends on all four input bytes in its column. With ShiftRows, this provides diffusion. (The last round skips this step.)</li>
+    <li><strong>AddRoundKey.</strong> XOR the state with a round key, 16 bytes derived from the main key. This is the only step that involves the key at all.</li>
+  </ol>
+  <p>Before the first round, the state is XORed with the first round key. Watch the effect in Figure 3.6. Flip one bit of the message, and the grids show which of the 16 bytes differ between the two encryptions after each round.</p>
+
+  <figure class="widget">
+    <div class="avalanche"></div>
+    <figcaption><strong>Figure 3.6</strong> · The avalanche effect in AES-128. Each small grid is the 4 × 4 state after one round; red squares are bytes that differ between the original and the one-bit-flipped encryption. Flip a message bit several times and count how fast the red spreads.</figcaption>
+  </figure>
+
+  <p>The pattern is always the same when you flip a message bit: one byte differs at the start and after round 1's SubBytes, MixColumns spreads it to four bytes, and by the end of round 2 all 16 bytes differ. The remaining eight rounds pile on more mixing, far beyond what any known attack can see through. In the final ciphertext about 64 of the 128 bits change, as for a random permutation.</p>
+
+  <aside class="callout sidebar">
+    <span class="callout-title">Optional: arithmetic where \(1 + 1 = 0\)</span>
+    <p>AES treats a byte as a polynomial with coefficients 0 or 1: the byte 01010111 (hex 57) is \(x^6 + x^4 + x^2 + x + 1\). Coefficients are added mod 2, so \(1 + 1 = 0\), and adding two bytes is just XOR. Multiplication is ordinary polynomial multiplication, followed by taking the remainder on division by the fixed polynomial \(x^8 + x^4 + x^3 + x + 1\), the way clock arithmetic takes a remainder mod \(n\).</p>
+    <p>The result is a <strong>finite field</strong> with 256 elements, called \(\mathrm{GF}(2^8)\): you can add, subtract, multiply and divide by anything except zero. It's Lesson 2.1's clock arithmetic with polynomials in place of numbers, and the fixed polynomial plays the role of a prime. For example, \(\{57\} \cdot \{83\} = \{\mathrm{c1}\}\), the worked example in the official standard. Because every nonzero byte has an inverse, SubBytes can use "replace \(x\) by \(x^{-1}\)", which is about as far from linear as a function can get.</p>
+  </aside>
+
+  <h2>Encrypting more than 16 bytes</h2>
+  <p>A web page is much longer than one block. The obvious approach, encrypting each 16-byte block separately, is called ECB, and it's a mistake: identical blocks give identical ciphertext, so patterns survive. An image encrypted this way still shows its outlines.</p>
+  <p>TLS 1.3 uses <strong>counter mode</strong> instead. Rather than encrypting the message, AES encrypts a sequence of counter blocks: a <em>nonce</em> (a number used once) followed by 1, 2, 3, and so on. The outputs form a long stream of random-looking bytes, which is XORed with the message. It's a one-time pad whose pad is generated from a short key. Counter mode is fast, and identical message blocks no longer look alike.</p>
+  <p>But the two-time pad danger is back. If the same key and nonce are ever used for two messages, the same pad is produced, and \(c_1 \oplus c_2 = m_1 \oplus m_2\) again. TLS prevents this by building the nonce from a record counter that never repeats within a connection.</p>
+  <p>Counter mode alone gives confidentiality, not integrity: flipping a bit of the ciphertext flips the same bit of the decrypted message. So TLS uses <strong>AES-GCM</strong>, which adds an <em>authentication tag</em>: a short code computed from the ciphertext with multiplication in another finite field, \(\mathrm{GF}(2^{128})\). Any change to the ciphertext makes the tag fail to check, and the record is rejected. This combination, encryption with a built-in tamper check, is called <strong>authenticated encryption</strong>.</p>
+
+  <aside class="callout sidebar">
+    <span class="callout-title">The other cipher: ChaCha20-Poly1305</span>
+    <p>TLS 1.3 offers one alternative to AES-GCM. ChaCha20, designed by Daniel Bernstein (who also designed Curve25519), generates its stream using only additions, rotations and XORs on 32-bit words, which is fast on processors without AES hardware, such as many phones. Poly1305 supplies the tamper-check tag. Your browser and the server pick one in the Hello messages.</p>
+  </aside>
+
+
+  <h2>Why not just use RSA for everything?</h2>
+  <p>Speed. AES with hardware support encrypts several gigabytes per second on one processor core. A single RSA private-key operation with a 2048-bit key takes on the order of a millisecond. That's why TLS uses public-key mathematics once, to agree on a key and prove identity, and AES for everything after. This is the hybrid encryption of Lesson 1.3.</p>
+  <p>And security? For AES, after more than twenty years of public attack, the best known methods are only slightly faster than trying every key, saving a factor of about 4. Unlike RSA, AES's security doesn't rest on a famous mathematical problem. It rests on its design having no exploitable structure, which is harder to prove but, so far, has held up.</p>
+
+  <aside class="callout math-link">
+    <span class="callout-title">Math Link</span>
+    <p>The one-time pad shows what perfect secrecy costs: a key as long as the message. AES trades that for a 128-bit key and a weaker but practical guarantee: it should behave like a random permutation, so the best attack is trying every key. The mathematics that delivers this is finite-field arithmetic. Inverses in \(\mathrm{GF}(2^8)\) give the nonlinearity, matrix multiplication over the same field gives the diffusion, and both are chosen so that their effect can be <em>proved</em> to spread across the block within a few rounds. Encryption is easy with the key; recovering the key from ciphertext is, as far as anyone knows, a \(2^{128}\) search.</p>
+  </aside>
+
+  <section class="quiz" data-quiz-id="3.4" aria-labelledby="quiz-heading">
+    <h2 id="quiz-heading">Check your understanding</h2>
+    <p>Your first answer to each question is the one that counts. Each answer shows an explanation, so read it even when you're right.</p>
+    <script type="application/json" class="quiz-data">
+[
+  {
+    "id": "q1", "type": "numeric",
+    "prompt": "Encrypt the 4-bit message \\(1100\\) with the one-time pad key \\(1010\\). Type the 4 result bits (for example, 0110).",
+    "correct": 110,
+    "explanation": "XOR bit by bit: \\(1 \\oplus 1 = 0\\), \\(1 \\oplus 0 = 1\\), \\(0 \\oplus 1 = 1\\), \\(0 \\oplus 0 = 0\\), giving \\(0110\\). (Typed as a number, the leading 0 drops, so 110 is accepted.) XORing \\(0110\\) with the key again gives back \\(1100\\)."
+  },
+  {
+    "id": "q2", "type": "mc",
+    "prompt": "The one-time pad is perfectly secure. Why doesn't HTTPS use it?",
+    "choices": ["Because computers can't compute XOR quickly", "Because the key must be as long as all the data, shared in advance and never reused", "Because a quantum computer can break it", "Because it only works on text"],
+    "correct": 1,
+    "explanation": "The security is real but the price is a random key as long as everything you'll ever send, delivered securely beforehand. That's the key distribution problem, with no help from the mathematics."
+  },
+  {
+    "id": "q3", "type": "mc",
+    "prompt": "Two messages are encrypted with the same pad, giving \\(c_1\\) and \\(c_2\\). What does the eavesdropper get from \\(c_1 \\oplus c_2\\)?",
+    "choices": ["The key", "Nothing, because the key is random", "\\(m_1 \\oplus m_2\\), with the key cancelled out", "\\(m_1\\) and \\(m_2\\) directly"],
+    "correct": 2,
+    "explanation": "\\((m_1 \\oplus k) \\oplus (m_2 \\oplus k) = m_1 \\oplus m_2\\), since \\(k \\oplus k = 0\\). The key disappears entirely, and language statistics usually separate the two messages."
+  },
+  {
+    "id": "q4", "type": "mc",
+    "prompt": "Which step of an AES round is the only one that isn't linear, providing the cipher's confusion?",
+    "choices": ["SubBytes", "ShiftRows", "MixColumns", "AddRoundKey"],
+    "correct": 0,
+    "explanation": "SubBytes replaces each byte through the S-box, which is built from inverses in \\(\\mathrm{GF}(2^8)\\). ShiftRows and MixColumns are linear mixing steps (diffusion), and AddRoundKey is an XOR with key material."
+  },
+  {
+    "id": "q5", "type": "numeric",
+    "prompt": "You flip one bit of a 128-bit AES input block. On average, how many of the 128 output bits change?",
+    "correct": 64,
+    "explanation": "About half: 64. Each output bit should behave like a fair coin flip relative to the original. Figure 3.6 typically shows numbers in the high 50s to around 70."
+  },
+  {
+    "id": "q6", "type": "numeric",
+    "prompt": "In \\(\\mathrm{GF}(2^8)\\), addition is XOR. What is the byte \\(\\{03\\} + \\{05\\}\\)? (In binary, 00000011 + 00000101. Give the answer as an ordinary number.)",
+    "correct": 6,
+    "explanation": "\\(00000011 \\oplus 00000101 = 00000110\\), which is 6. Ordinary addition would give 8, but there is no carrying when \\(1 + 1 = 0\\)."
+  },
+  {
+    "id": "q7", "type": "mc",
+    "prompt": "A buggy server encrypts two records with AES in counter mode using the same key and the same nonce. What goes wrong?",
+    "choices": ["Nothing, because AES is secure", "The key leaks immediately", "The same keystream is used twice, so XORing the ciphertexts gives the XOR of the two messages: a two-time pad", "The records can't be decrypted"],
+    "correct": 2,
+    "explanation": "Counter mode turns AES into a pad generator. Same key and nonce means the same pad, and the two-time pad problem returns. That's why nonces must never repeat."
+  }
+]
+    </script>
+  </section>
+
+  <nav class="lesson-footer" id="lesson-footer" aria-label="Lesson navigation"></nav>
+</main>
+
+<script src="../../assets/vendor/katex/katex.min.js"></script>
+<script src="../../assets/vendor/katex/auto-render.min.js"></script>
+<script src="../../assets/js/core.js"></script>
+<script src="../../assets/js/lib/aes.js"></script>
+<script src="../../assets/js/widgets/avalanche.js"></script>
+</body>
+</html>

@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The Math That Keeps Secrets</title>
+  <link rel="stylesheet" href="assets/vendor/katex/katex.min.css">
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body data-root="">
+
+<header class="site-header">
+  <div class="inner">
+    <a class="brand" href="index.html">The Math That Keeps Secrets</a>
+    <span class="crumb">A self-guided course on the mathematics of cryptography</span>
+  </div>
+</header>
+
+<main class="wide">
+  <section class="hero">
+    <p class="eyebrow">Course home</p>
+    <h1>The Math That Keeps Secrets</h1>
+    <p class="lede">Every time you open a website with a padlock, send a message or pay with your phone, a few pieces of mathematics decide whether a stranger on the same network can read it. This course explains exactly which pieces, and why they work.</p>
+    <p>The course follows one question: <strong>what actually happens when you type <code>https://</code> and press Enter?</strong> It starts with the tools (remainders, primes, exponents), uses them to take apart the protocol that secures the web, then looks at what quantum computers break and the new mathematics designed to survive them.</p>
+    <p>You need algebra and some calculus. You don't need any prior knowledge of cryptography, and no programming is involved.</p>
+  </section>
+
+  <div class="progress-summary" id="progress-summary" aria-live="polite"></div>
+
+  <div class="module-list" id="course-map"></div>
+
+  <h2>This course is in beta</h2>
+  <p>Every lesson is finished, but a course this size will have mistakes, and the quantum and post-quantum facts change quickly. If you spot an error, find an explanation confusing, or a figure misbehaves in your browser, please say so: there's a link at the bottom of every page. Corrections from cryptographers, teachers and students are all welcome.</p>
+
+  <h2>How to use this course</h2>
+  <ul>
+    <li><strong>Go in order.</strong> Each lesson relies on the ones before it. Most take 20 to 40 minutes.</li>
+    <li><strong>Use the interactive figures.</strong> Change the numbers and predict what will happen before you press the button.</li>
+    <li><strong>Proofs are optional.</strong> Sections marked "Show me the proof" explain <em>why</em> a fact is true. You can skip them on a first pass, but they are where the real understanding lives.</li>
+    <li><strong>Watch for the Math Link boxes.</strong> Each lesson ends with one. Together they add up to the main idea of the course.</li>
+    <li><strong>Take the quiz at the end of each lesson,</strong> then mark the lesson complete. Progress is saved in this browser only.</li>
+  </ul>
+
+  <p class="small-print">
+    Progress is stored only on this device. <button type="button" class="secondary" id="reset-progress">Reset all progress</button>
+  </p>
+</main>
+
+<script src="assets/vendor/katex/katex.min.js"></script>
+<script src="assets/vendor/katex/auto-render.min.js"></script>
+<script src="assets/js/core.js"></script>
+</body>
+</html>

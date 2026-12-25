@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>5.1 What makes a problem quantum-hard? · The Math That Keeps Secrets</title>
+  <link rel="stylesheet" href="../../assets/vendor/katex/katex.min.css">
+  <link rel="stylesheet" href="../../assets/css/style.css">
+</head>
+<body data-root="../../" data-lesson="5.1">
+
+<header class="site-header">
+  <div class="inner">
+    <a class="brand" href="../../index.html">The Math That Keeps Secrets</a>
+    <span class="crumb">Module 5 · Post-quantum cryptography</span>
+  </div>
+</header>
+
+<main>
+  <p class="eyebrow">Lesson 5.1</p>
+  <h1>What makes a problem quantum-hard?</h1>
+  <p class="lede">To replace RSA and Diffie–Hellman, cryptographers need new one-way functions that a quantum computer can't reverse either. This lesson explains what Shor's algorithm actually exploits, so you can see what a replacement must avoid. Then it surveys the candidates, including two that looked promising and were broken, by ordinary computers, in 2022.</p>
+
+  <aside class="callout objectives">
+    <span class="callout-title">By the end of this lesson you can</span>
+    <ul>
+      <li>explain how a Fourier transform reveals a hidden period, and why that is what Shor's algorithm relies on. <strong>This is the most important objective.</strong></li>
+      <li>name the main families of post-quantum cryptography and the problem each rests on;</li>
+      <li>explain what "quantum-safe" does and does not promise.</li>
+    </ul>
+  </aside>
+
+  <h2>What Shor's algorithm really needs</h2>
+  <p>Lesson 4.2 showed that factoring and discrete logarithms both reduce to finding a period: the \(r\) with \(a^{x + r} \equiv a^x\). A quantum computer finds it with the quantum Fourier transform. An ordinary Fourier transform does the same job on an ordinary list of numbers. It measures how strongly each frequency is present, and a sequence that repeats every \(r\) steps contains only frequencies that fit a whole number of times into its period.</p>
+  <p>Figure 5.1 computes this for real. Take 240 values of \(f(x) = a^x \bmod N\). The spectrum is exactly zero except at multiples of \(240/r\), so the period can be read straight off. Then switch to a hash function: the spectrum is a flat, random-looking mess.</p>
+
+  <figure class="widget">
+    <div class="spectrum"></div>
+    <figcaption><strong>Figure 5.1</strong> · A sequence (top) and its frequency spectrum (bottom). For powers mod \(N\), the spectrum has a few sharp spikes, in red, whose spacing reveals the period. For a hash function there is nothing to find. Shor's algorithm works because the problems behind RSA and Diffie–Hellman look like the first kind.</figcaption>
+  </figure>
+
+  <p>On an ordinary computer you can only compute the spectrum after listing all the values, and for a real RSA modulus the period is far too long to list. A quantum computer produces the spike pattern directly as amplitudes, by interference (Lesson 4.1), then measures one spike. That's the entire advantage, and it depends on the sequence being periodic.</p>
+
+  <aside class="callout simplification">
+    <span class="callout-title">Simplification</span>
+    <p>Mathematicians state this in terms of groups: Shor's algorithm solves the <em>hidden subgroup problem</em> for groups where the order of combining doesn't matter (commutative, or "abelian", groups). Numbers mod \(N\) under multiplication, and points on an elliptic curve, are both such groups. For many non-commutative groups, no efficient quantum algorithm is known, and some post-quantum problems are connected to exactly those cases.</p>
+  </aside>
+
+  <h2>The candidates</h2>
+  <p>A post-quantum system must be built on a problem with no such hidden period, and ideally one that has been studied for a long time without a fast algorithm, quantum or classical. These are the main families.</p>
+  <table>
+    <thead><tr><th>Family</th><th>Hard problem</th><th>Standardized examples</th></tr></thead>
+    <tbody>
+      <tr><td>Lattice-based</td><td>Finding short or close vectors in a high-dimensional grid; Learning With Errors</td><td>ML-KEM (key exchange), ML-DSA and FN-DSA (signatures)</td></tr>
+      <tr><td>Hash-based</td><td>Only that the hash function is secure (Lesson 1.4)</td><td>SLH-DSA (signatures)</td></tr>
+      <tr><td>Code-based</td><td>Decoding a random error-correcting code</td><td>HQC (key exchange, selected 2025); Classic McEliece (1978, in some standards)</td></tr>
+      <tr><td>Multivariate</td><td>Solving systems of quadratic equations in many variables</td><td>None in NIST's main standards</td></tr>
+      <tr><td>Isogeny-based</td><td>Finding maps between elliptic curves</td><td>None (SIKE was broken)</td></tr>
+    </tbody>
+  </table>
+  <p>Lessons 5.2 and 5.3 explain lattices, the family behind most of the new standards. Hash-based signatures (Lesson 5.4) are the most conservative choice: if SHA-256 is secure, they're secure, and SHA-256 is only weakened by Grover (Lesson 4.3).</p>
+
+
+  <h2>Two cautionary tales</h2>
+  <p>NIST began an open competition for post-quantum standards in 2016, and cryptographers worldwide spent years attacking the submissions. Two of the most prominent finalists didn't survive, and neither fell to a quantum computer.</p>
+  <ul>
+    <li><strong>Rainbow</strong>, a multivariate signature scheme and one of the finalists, was broken in 2022 by an attack that took about a weekend on a laptop.</li>
+    <li><strong>SIKE</strong>, an isogeny-based key exchange admired for its tiny keys, was broken in 2022 by two mathematicians using a classical attack that recovered a key in about an hour on a single computer. It drew on a theorem about curves from 1997 that nobody had thought to apply.</li>
+  </ul>
+  <p>The lesson isn't that post-quantum cryptography is flimsy. It's that "quantum-safe" is an <em>assumption</em>, like the assumption that factoring is hard, and it earns trust only through years of public attack. That's exactly why the open competition existed, and why it worked: these schemes were broken before anyone relied on them.</p>
+
+
+  <h2>What "quantum-safe" promises</h2>
+  <p>When a system is called quantum-safe or post-quantum, it means: no quantum or classical algorithm is known that solves its underlying problem efficiently, after serious public study. It does <em>not</em> mean the problem is proved hard; nothing in cryptography is (Lesson 2.6). It doesn't mean the system is built with quantum physics, either. Post-quantum cryptography is ordinary mathematics running on ordinary computers; it just avoids the structure quantum computers can exploit.</p>
+
+  <aside class="callout sidebar">
+    <span class="callout-title">Not to be confused with quantum key distribution</span>
+    <p>Quantum key distribution (QKD) uses actual quantum physics, sending single photons, to share a key whose interception can be detected. It needs special hardware and dedicated links and can't replace the internet's public-key cryptography, so most security agencies recommend post-quantum cryptography instead. This course doesn't cover QKD further.</p>
+  </aside>
+
+  <aside class="callout math-link">
+    <span class="callout-title">Math Link</span>
+    <p>The repeating cycles of modular arithmetic made the one-way functions of Module 3 possible, and the same cycles make them breakable by a quantum computer, because a Fourier transform turns periodicity into sharp, findable spikes. A post-quantum one-way function needs a different kind of hardness, one with no period to find. The next two lessons build one from geometry in many dimensions and from a deliberately added pinch of noise.</p>
+  </aside>
+
+  <section class="quiz" data-quiz-id="5.1" aria-labelledby="quiz-heading">
+    <h2 id="quiz-heading">Check your understanding</h2>
+    <p>Your first answer to each question is the one that counts. Each answer shows an explanation, so read it even when you're right.</p>
+    <script type="application/json" class="quiz-data">
+[
+  {
+    "id": "q1", "type": "mc",
+    "prompt": "What property of factoring and discrete logarithms does Shor's algorithm exploit?",
+    "choices": ["That the numbers involved are large", "That they hide a period, which a Fourier transform turns into sharp spikes", "That they use prime numbers", "That they can be checked quickly"],
+    "correct": 1,
+    "explanation": "Both reduce to finding the period of a repeating sequence. The quantum Fourier transform concentrates the amplitudes onto frequencies that reveal it."
+  },
+  {
+    "id": "q2", "type": "numeric",
+    "prompt": "A sequence of 240 values repeats with period \\(r = 8\\). At which frequency \\(k\\) is the first spike of its spectrum?",
+    "correct": 30,
+    "explanation": "The spikes are at multiples of \\(240/r = 240/8 = 30\\), so the first is at \\(k = 30\\). Reading \\(k = 30\\) gives back \\(r = 240/30 = 8\\)."
+  },
+  {
+    "id": "q3", "type": "mc",
+    "prompt": "SIKE, a post-quantum candidate, was broken in 2022. What broke it?",
+    "choices": ["A large quantum computer", "A classical attack running on an ordinary computer", "Grover's algorithm", "A flaw in SHA-256"],
+    "correct": 1,
+    "explanation": "A new mathematical attack recovered keys in about an hour on one computer. Post-quantum schemes must resist classical attacks too, and only years of public scrutiny build confidence."
+  },
+  {
+    "id": "q4", "type": "mc",
+    "prompt": "Why are hash-based signatures considered the most conservative post-quantum choice?",
+    "choices": ["Because their signatures are the smallest", "Because their security depends only on the hash function, which quantum computers merely weaken", "Because they use quantum physics", "Because they were invented most recently"],
+    "correct": 1,
+    "explanation": "If the hash function is secure, the signature is. Hash functions face only Grover's square-root speedup, which a larger output size covers. The price, as Lesson 5.4 shows, is large signatures."
+  },
+  {
+    "id": "q5", "type": "mc",
+    "prompt": "What does \"quantum-safe\" mean for a cryptographic system?",
+    "choices": ["It has been proved that no quantum computer can break it", "It uses quantum physics to protect data", "No efficient quantum or classical attack is known after serious public study", "It runs only on quantum computers"],
+    "correct": 2,
+    "explanation": "It's a well-tested assumption, not a proof, just like the assumption behind RSA. And it's ordinary mathematics on ordinary computers."
+  },
+  {
+    "id": "q6", "type": "mc",
+    "prompt": "Which of these is <em>not</em> post-quantum?",
+    "choices": ["ML-KEM", "SLH-DSA", "Elliptic-curve Diffie–Hellman (X25519)", "HQC"],
+    "correct": 2,
+    "explanation": "X25519 relies on the elliptic-curve discrete logarithm, which Shor's algorithm solves. That's why browsers now pair it with ML-KEM in a hybrid."
+  }
+]
+    </script>
+  </section>
+
+  <nav class="lesson-footer" id="lesson-footer" aria-label="Lesson navigation"></nav>
+</main>
+
+<script src="../../assets/vendor/katex/katex.min.js"></script>
+<script src="../../assets/vendor/katex/auto-render.min.js"></script>
+<script src="../../assets/js/core.js"></script>
+<script src="../../assets/js/lib/sha256.js"></script>
+<script src="../../assets/js/widgets/spectrum.js"></script>
+</body>
+</html>

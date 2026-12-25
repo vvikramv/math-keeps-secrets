@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>5.2 Lattices · The Math That Keeps Secrets</title>
+  <link rel="stylesheet" href="../../assets/vendor/katex/katex.min.css">
+  <link rel="stylesheet" href="../../assets/css/style.css">
+</head>
+<body data-root="../../" data-lesson="5.2">
+
+<header class="site-header">
+  <div class="inner">
+    <a class="brand" href="../../index.html">The Math That Keeps Secrets</a>
+    <span class="crumb">Module 5 · Post-quantum cryptography</span>
+  </div>
+</header>
+
+<main>
+  <p class="eyebrow">Lesson 5.2</p>
+  <h1>Lattices</h1>
+  <p class="lede">A lattice is a regular grid of points, like the corners of tiles on a floor. In two dimensions nothing about it is hard. In five hundred dimensions, a simple-sounding question, "which grid point is closest to this spot?", becomes one of the hardest problems known, for ordinary and quantum computers alike. Most of the new standards are built on it.</p>
+
+  <aside class="callout objectives">
+    <span class="callout-title">By the end of this lesson you can</span>
+    <ul>
+      <li>define a lattice and a basis, and show that two different bases generate the same lattice;</li>
+      <li>state the shortest-vector and closest-vector problems;</li>
+      <li>find a nearby lattice point by rounding, and explain why that works with a good basis but not a bad one. <strong>This is the most important objective.</strong></li>
+      <li>explain how a good and bad basis could act as a private and public key, and why high dimension makes this hard.</li>
+    </ul>
+  </aside>
+
+  <h2>Lattices and bases</h2>
+  <aside class="callout definition">
+    <span class="callout-title">Lattice</span>
+    <p>Given vectors \(b_1, b_2\) (in two dimensions) that don't point along the same line, the <strong>lattice</strong> they generate is the set of all points</p>
+    \[ i\,b_1 + j\,b_2 \qquad \text{for whole numbers } i, j \text{ (positive, negative or zero)}. \]
+    <p>The vectors \(b_1, b_2\) are a <strong>basis</strong> of the lattice. In \(n\) dimensions, a basis has \(n\) vectors.</p>
+  </aside>
+  <p>For example, \(b_1 = (3, 1)\) and \(b_2 = (-1, 3)\) generate a tilted square grid: \((0, 0)\), \((3, 1)\), \((2, 4)\), \((5, 5)\), and so on. These two vectors are short and at right angles, which makes them a <em>good</em> basis.</p>
+  <p>The surprise is that very different-looking bases can generate exactly the same lattice. Take \(c_1 = (12, 14)\) and \(c_2 = (7, 9)\). Both are lattice points: \(c_1 = 5b_1 + 3b_2\) and \(c_2 = 3b_1 + 2b_2\). And the good vectors can be recovered from them with whole-number coefficients:</p>
+  \[ 2c_1 - 3c_2 = (24 - 21,\; 28 - 27) = (3, 1) = b_1, \qquad -3c_1 + 5c_2 = (-1, 3) = b_2. \]
+  <p>So every point reachable from \(b_1, b_2\) is reachable from \(c_1, c_2\), and the reverse: the two bases generate the same lattice. But \(c_1, c_2\) are long and nearly parallel. They are a <em>bad</em> basis.</p>
+
+  <aside class="callout sidebar">
+    <span class="callout-title">A quick check: the area</span>
+    <p>The parallelogram spanned by a basis has area \(|\det|\), the absolute value of the determinant. For \(b_1, b_2\): \(3 \cdot 3 - 1 \cdot (-1) = 10\). For \(c_1, c_2\): \(12 \cdot 9 - 14 \cdot 7 = 10\). Every basis of a lattice gives the same area, because each such parallelogram holds, on average, exactly one lattice point. The change of basis here is the matrix \(\begin{pmatrix} 5 & 3 \\ 3 & 2 \end{pmatrix}\), with determinant \(10 - 9 = 1\).</p>
+  </aside>
+
+  <h2>Two hard questions</h2>
+  <ul>
+    <li><strong>The shortest vector problem (SVP):</strong> find the shortest nonzero lattice point (its distance from the origin).</li>
+    <li><strong>The closest vector problem (CVP):</strong> given a target point \(t\) that is <em>not</em> on the lattice, find the lattice point closest to it.</li>
+  </ul>
+  <p>Both sound easy, and in two dimensions they are. But all you're given is a basis, and if that basis is bad, the answer is hidden.</p>
+
+  <h3>Rounding</h3>
+  <p>Here is the natural way to find a lattice point near \(t\), due to the mathematician László Babai. Write the target in basis coordinates, \(t = x\,b_1 + y\,b_2\) (solving a pair of linear equations), then round \(x\) and \(y\) to the nearest whole numbers.</p>
+  <p><strong>Example.</strong> Take \(t = (4.4, 3.2)\) and the good basis. Solving \(3x - y = 4.4\) and \(x + 3y = 3.2\) gives \(x = 1.64\) and \(y = 0.52\). Rounding gives \(2b_1 + 1b_2 = (5, 5)\), the closest lattice point, at distance about 1.9.</p>
+  <p>Now use the bad basis for the same target. Solving \(12x + 7y = 4.4\) and \(14x + 9y = 3.2\) gives \(x = 1.72\) and \(y = -2.32\). Rounding gives \(2c_1 - 2c_2 = (24, 28) - (14, 18) = (10, 10)\), at distance about 8.8: more than four times as far as \((5, 5)\). Same lattice, same target, same method; only the basis changed. See it in Figure 5.2, then click elsewhere.</p>
+
+  <figure class="widget">
+    <div class="lattice"></div>
+    <figcaption><strong>Figure 5.2</strong> · One lattice, two bases. Click anywhere to place the target (black dot). The red dot is the result of rounding in the chosen basis; the green ring is the truly closest point. The shaded parallelogram is every point that rounds to the red dot: nearly a square for the good basis, a long thin sliver for the bad one.</figcaption>
+  </figure>
+
+  <p>Why does the basis matter so much? Rounding picks the lattice point whose surrounding parallelogram contains \(t\). With the good basis, those parallelograms are squares centred on each point, so the right one always contains the nearest point. With the bad basis, they are long, thin slivers. A target can sit in a sliver whose centre is far away, even though some other lattice point is very close. In thousands of random trials with this lattice, rounding with the good basis is always right; with the bad basis it is wrong about 80% of the time, and then lands on average about six times too far away.</p>
+
+  <h2>A trapdoor made of geometry</h2>
+  <p>This gives a one-way function with a trapdoor, in outline:</p>
+  <ul>
+    <li><strong>Private key:</strong> a good basis. <strong>Public key:</strong> a bad basis for the same lattice, which anyone can see.</li>
+    <li><strong>Encrypt:</strong> encode the message as a lattice point, then add a small random nudge. The result is a target close to the message point, but not on the lattice.</li>
+    <li><strong>Decrypt:</strong> round with the good basis, which finds the closest lattice point, the message.</li>
+    <li><strong>Attack:</strong> the eavesdropper has only the bad basis, so rounding gives the wrong point. It must solve the closest vector problem.</li>
+  </ul>
+  <p>In two dimensions this is useless: from any basis, a 200-year-old method due to Lagrange and Gauss quickly finds a good one. The real security comes from <strong>dimension</strong>.</p>
+
+  <aside class="callout simplification">
+    <span class="callout-title">Simplification</span>
+    <p>This "good basis, bad basis" scheme is roughly an early lattice cryptosystem from 1997, which was later broken at practical sizes. The standards don't use it directly. They use Learning With Errors (Lesson 5.3), which has the same flavour: a hidden lattice point plus a small amount of noise. The geometric intuition carries over.</p>
+  </aside>
+
+  <h2>Why many dimensions make it hard</h2>
+  <p>In \(n\) dimensions a lattice has a basis of \(n\) vectors, and the number of lattice points near a target that you might have to consider grows exponentially with \(n\). The best algorithm for improving a bad basis, called LLL (1982), runs in polynomial time but only finds a basis that is "somewhat" good, and the quality it can guarantee gets exponentially worse as \(n\) grows. The best known methods for actually solving SVP or CVP take time roughly \(2^{0.29n}\), and the best known quantum algorithms do only a little better.</p>
+  <p>The lattices in ML-KEM, the new key-exchange standard, have dimension 512, 768 or 1024. At those sizes, every known attack is far beyond reach.</p>
+  <p>Crucially, a lattice has no hidden period of the kind Shor's algorithm finds. Decades of effort have produced no quantum algorithm that solves lattice problems substantially faster than classical ones.</p>
+
+
+  <aside class="callout math-link">
+    <span class="callout-title">Math Link</span>
+    <p>Lattices turn linear algebra into a one-way function. Writing a point in basis coordinates and rounding is just solving linear equations, easy and fast. But whether rounding gives the right answer depends on the basis being short and nearly perpendicular, and turning a bad basis into a good one in hundreds of dimensions is, as far as anyone knows, exponentially hard. The good basis is a trapdoor, and there is no repeating cycle for a quantum computer to exploit.</p>
+  </aside>
+
+  <section class="quiz" data-quiz-id="5.2" aria-labelledby="quiz-heading">
+    <h2 id="quiz-heading">Check your understanding</h2>
+    <p>Your first answer to each question is the one that counts. Each answer shows an explanation, so read it even when you're right.</p>
+    <script type="application/json" class="quiz-data">
+[
+  {
+    "id": "q1", "type": "numeric",
+    "prompt": "What is the area of the parallelogram spanned by \\(b_1 = (3, 1)\\) and \\(b_2 = (-1, 3)\\)? (Compute the determinant \\(3 \\cdot 3 - 1 \\cdot (-1)\\).)",
+    "correct": 10,
+    "explanation": "\\(9 + 1 = 10\\). The bad basis \\((12, 14), (7, 9)\\) gives \\(108 - 98 = 10\\) as well, as it must for the same lattice."
+  },
+  {
+    "id": "q2", "type": "mc",
+    "prompt": "Why do \\((12, 14), (7, 9)\\) and \\((3, 1), (-1, 3)\\) generate the same lattice?",
+    "choices": ["Because their determinants are equal", "Because each basis vector of one is a whole-number combination of the other basis, so each lattice contains the other", "Because all four vectors are lattice points", "Because they are all short"],
+    "correct": 1,
+    "explanation": "\\((12,14) = 5b_1 + 3b_2\\) and \\((7, 9) = 3b_1 + 2b_2\\), and conversely \\(b_1 = 2c_1 - 3c_2\\), \\(b_2 = -3c_1 + 5c_2\\). Equal determinants alone wouldn't be enough: many different lattices have area 10."
+  },
+  {
+    "id": "q3", "type": "numeric",
+    "prompt": "Use the good basis to round the target \\(t = (4.4, 3.2)\\): its coordinates are \\(x = 1.64\\), \\(y = 0.52\\). What is the \\(x\\)-coordinate of the lattice point \\(\\mathrm{round}(x)\\,b_1 + \\mathrm{round}(y)\\,b_2\\)?",
+    "correct": 5,
+    "explanation": "Rounding gives \\(2b_1 + 1b_2 = (6, 2) + (-1, 3) = (5, 5)\\). Its \\(x\\)-coordinate is 5."
+  },
+  {
+    "id": "q4", "type": "mc",
+    "prompt": "In the lattice trapdoor, which basis is the private key?",
+    "choices": ["The bad (long, skewed) basis", "The good (short, nearly perpendicular) basis", "Either: they generate the same lattice", "Neither: the lattice itself is the key"],
+    "correct": 1,
+    "explanation": "The good basis lets the owner round a noisy point back to the right lattice point. Publishing the bad basis lets others encrypt, but rounding with it gives wrong answers."
+  },
+  {
+    "id": "q5", "type": "mc",
+    "prompt": "Why is a 2-dimensional lattice useless for cryptography?",
+    "choices": ["Because it has too few points", "Because a classical method quickly turns any basis into a good one in two dimensions; only in hundreds of dimensions does this become infeasible", "Because rounding never works in two dimensions", "Because quantum computers can solve 2D problems"],
+    "correct": 1,
+    "explanation": "Lagrange–Gauss reduction finds a good 2D basis almost instantly. The best known methods in \\(n\\) dimensions take time exponential in \\(n\\), so real schemes use \\(n\\) in the hundreds."
+  },
+  {
+    "id": "q6", "type": "mc",
+    "prompt": "Why are lattice problems believed to resist quantum computers?",
+    "choices": ["Because lattices are too big to store", "Because they have no hidden period of the kind Shor's algorithm finds, and decades of research have found no large quantum speedup", "Because they use 256-bit keys", "Because they have been proved quantum-hard"],
+    "correct": 1,
+    "explanation": "It's an assumption backed by long study, not a proof. The best quantum algorithms for lattice problems are only slightly faster than classical ones, and still exponential."
+  }
+]
+    </script>
+  </section>
+
+  <nav class="lesson-footer" id="lesson-footer" aria-label="Lesson navigation"></nav>
+</main>
+
+<script src="../../assets/vendor/katex/katex.min.js"></script>
+<script src="../../assets/vendor/katex/auto-render.min.js"></script>
+<script src="../../assets/js/core.js"></script>
+<script src="../../assets/js/widgets/lattice.js"></script>
+</body>
+</html>

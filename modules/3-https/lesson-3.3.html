@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>3.3 RSA, signatures and certificates · The Math That Keeps Secrets</title>
+  <link rel="stylesheet" href="../../assets/vendor/katex/katex.min.css">
+  <link rel="stylesheet" href="../../assets/css/style.css">
+</head>
+<body data-root="../../" data-lesson="3.3">
+
+<header class="site-header">
+  <div class="inner">
+    <a class="brand" href="../../index.html">The Math That Keeps Secrets</a>
+    <span class="crumb">Module 3 · Dissecting HTTPS</span>
+  </div>
+</header>
+
+<main>
+  <p class="eyebrow">Lesson 3.3</p>
+  <h1>RSA, signatures and certificates</h1>
+  <p class="lede">Lesson 3.1 ended with an open problem: Diffie–Hellman can't tell you <em>who</em> you agreed a key with. The fix is a digital signature, and the most famous way to make one is RSA. This lesson builds RSA from Module 2's pieces, proves it works, shows why the textbook version is unsafe, and follows signatures all the way to the padlock in your browser.</p>
+
+  <aside class="callout objectives">
+    <span class="callout-title">By the end of this lesson you can</span>
+    <ul>
+      <li>generate a small RSA key pair and use it to encrypt, decrypt, sign and verify;</li>
+      <li>prove that RSA decryption recovers every message;</li>
+      <li>explain why RSA's security depends on factoring;</li>
+      <li>give three reasons why "textbook" RSA must never be used as is, and what padding fixes;</li>
+      <li>explain what a certificate is and how your browser decides to trust one. <strong>This is the most important objective.</strong></li>
+    </ul>
+  </aside>
+
+  <h2>Building an RSA key</h2>
+  <p>Lesson 2.5 previewed the idea with \(n = 33\). Here is the full recipe, published by Rivest, Shamir and Adleman in 1977.</p>
+  <aside class="callout definition">
+    <span class="callout-title">RSA key generation</span>
+    <ol>
+      <li>Choose two large, different primes \(p\) and \(q\). Compute \(n = pq\).</li>
+      <li>Compute \(\varphi(n) = (p - 1)(q - 1)\) (Lesson 2.5).</li>
+      <li>Choose a public exponent \(e\) with \(\gcd(e, \varphi(n)) = 1\). In practice \(e = 65537\) almost always.</li>
+      <li>Compute the private exponent \(d = e^{-1} \bmod \varphi(n)\) with the extended Euclidean algorithm (Lesson 2.3).</li>
+    </ol>
+    <p>The <strong>public key</strong> is \((n, e)\). The <strong>private key</strong> is \(d\). The primes \(p\) and \(q\) and \(\varphi(n)\) are kept secret too, or destroyed.</p>
+  </aside>
+  <p>To encrypt a message \(m\) (a number from 0 to \(n - 1\)), compute \(c = m^e \bmod n\). To decrypt, compute \(c^d \bmod n\).</p>
+  <p><strong>Example.</strong> Take \(p = 61\) and \(q = 53\). Then \(n = 3233\) and \(\varphi(n) = 60 \cdot 52 = 3120\). With \(e = 17\), Lesson 2.3's quiz found \(d = 17^{-1} \bmod 3120 = 2753\). Encrypt \(m = 65\):</p>
+  \[ c = 65^{17} \bmod 3233 = 2790, \qquad 2790^{2753} \bmod 3233 = 65. \]
+  <p>Both are a few dozen steps of square-and-multiply (Lesson 2.4). Try it in Figure 3.5, then try the bigger presets.</p>
+
+  <figure class="widget">
+    <div class="rsa" data-p="61" data-q="53" data-e="17"></div>
+    <figcaption><strong>Figure 3.5</strong> · An RSA workbench. Choose two primes and \(e\); the figure computes the private key. The last panel is the attacker's route: factor \(n\), rebuild \(d\). Watch how quickly that stops working as the primes grow.</figcaption>
+  </figure>
+
+
+  <h2>Why decryption always works</h2>
+  <p>Lesson 2.5 showed that \((m^e)^d \equiv m\) when \(\gcd(m, n) = 1\), using Euler's theorem, and promised the rest. Here is the full statement.</p>
+  <aside class="callout definition">
+    <span class="callout-title">Theorem (RSA correctness)</span>
+    <p>Let \(n = pq\) for different primes \(p, q\), and let \(ed \equiv 1 \pmod{\varphi(n)}\). Then for <em>every</em> whole number \(m\),</p>
+    \[ m^{ed} \equiv m \pmod n. \]
+  </aside>
+  <p>The idea of the proof is to check the congruence mod \(p\) and mod \(q\) separately, using Fermat's little theorem for each prime. Messages that share a factor with \(n\), like \(m = 61\) with \(n = 3233\), are then handled automatically. (Such messages are astronomically rare with real-size primes, but the theorem covers them anyway.)</p>
+
+  <details class="proof">
+    <summary>Show me the proof</summary>
+    <div class="proof-body">
+      <p>Since \(ed \equiv 1 \pmod{\varphi(n)}\), we can write \(ed = 1 + k(p-1)(q-1)\) for some whole number \(k \ge 0\).</p>
+      <p><strong>Mod \(p\).</strong> If \(p\) does not divide \(m\), Fermat's little theorem (Lesson 2.5) gives \(m^{p-1} \equiv 1 \pmod p\), so</p>
+      \[ m^{ed} = m \cdot \left(m^{p-1}\right)^{k(q-1)} \equiv m \cdot 1 = m \pmod p. \]
+      <p>If \(p\) does divide \(m\), then \(m \equiv 0\) and \(m^{ed} \equiv 0 \pmod p\), so again \(m^{ed} \equiv m \pmod p\).</p>
+      <p><strong>Mod \(q\).</strong> The same argument, with the roles of \(p\) and \(q\) swapped, gives \(m^{ed} \equiv m \pmod q\).</p>
+      <p><strong>Combine.</strong> So both \(p\) and \(q\) divide \(m^{ed} - m\). They are different primes, so by unique factorization (Lesson 2.2) their product \(pq = n\) divides it as well. That is, \(m^{ed} \equiv m \pmod n\). <span class="qed">∎</span></p>
+    </div>
+  </details>
+
+  <h2>Why it's secure: factoring</h2>
+  <p>Everything public is \(n\) and \(e\). To decrypt, an attacker needs \(d\), and computing \(d\) requires \(\varphi(n) = (p-1)(q-1)\), which means knowing \(p\) and \(q\). In fact, knowing \(\varphi(n)\) is exactly as good as knowing the factors: since \(\varphi(n) = n - (p + q) + 1\), it gives \(p + q\), and \(p\) and \(q\) are then the roots of a quadratic. So the attacker's route is the bottom panel of Figure 3.5: <strong>factor \(n\)</strong>.</p>
+  <p>For \(n = 3233\), that takes a moment. For two 7-digit primes it takes half a million trial divisions, still well under a second. Real RSA uses primes of 1024 bits or more each, so \(n\) has at least 617 digits. Lesson 2.6 showed that trial division is hopeless at that size. Even the number field sieve, the best method known, falls far short.</p>
+
+  <aside class="callout sidebar">
+    <span class="callout-title">The factoring record</span>
+    <p>The largest RSA-style number factored publicly, as of this writing, is RSA-250, a 250-digit (829-bit) number, factored in 2020 with the number field sieve. It took the equivalent of about 2,700 years of computing on a single processor core. A 2048-bit modulus, the minimum in use today, has 617 digits.</p>
+  </aside>
+
+
+  <aside class="callout simplification">
+    <span class="callout-title">Simplification</span>
+    <p>Strictly, the attacker needs to compute \(e\)-th roots mod \(n\), the "RSA problem". Factoring certainly solves it. Nobody has found another way, but nobody has proved there isn't one, just as with the Diffie–Hellman problem in Lesson 3.1.</p>
+  </aside>
+
+  <h2>Textbook RSA is not safe</h2>
+  <p>What you've seen so far, \(c = m^e \bmod n\) with nothing else, is called <strong>textbook RSA</strong>. It is mathematically correct and practically dangerous. Three examples:</p>
+  <ol>
+    <li><strong>It's deterministic.</strong> The same message always gives the same ciphertext. If the eavesdropper knows the answer is "yes" or "no", it encrypts both with your public key and compares. No factoring needed.</li>
+    <li><strong>Small messages don't wrap around.</strong> With \(e = 3\) and a small \(m\), \(m^3\) may be less than \(n\), so the "mod \(n\)" does nothing and the attacker takes an ordinary cube root.</li>
+    <li><strong>Ciphertexts can be altered meaningfully.</strong> Multiply \(c\) by \(2^e \bmod n\), and the result decrypts to \(2m\): \((2^e c)^d \equiv 2^{ed} m^{ed} \equiv 2m\). With the example key, \(65\) becomes \(130\). The attacker changed the message without reading it.</li>
+  </ol>
+  <p>The fix is <strong>padding</strong>: before encrypting, the message is wrapped in a structured block that includes fresh random bytes. The randomness makes every encryption different, the structure makes altered ciphertexts fail to decrypt, and the block fills nearly all of \(n\), so nothing is small. The standard scheme for encryption is called OAEP. Signatures use a similar scheme called PSS.</p>
+
+  <h2>Signatures: RSA run backwards</h2>
+  <p>Encryption uses the public key to lock and the private key to unlock. A signature reverses the roles: only the private key can <em>make</em> it, and anyone with the public key can <em>check</em> it.</p>
+  <aside class="callout definition">
+    <span class="callout-title">RSA signature</span>
+    <p>To sign a message, compute its hash \(h\) (Lesson 1.4), treated as a number below \(n\). The signature is</p>
+    \[ s = h^d \bmod n. \]
+    <p>To verify, anyone computes \(s^e \bmod n\) and checks that it equals the hash of the message they received.</p>
+  </aside>
+  <p>This works because \((h^d)^e = h^{de} \equiv h\), by the same theorem as before. With the example key and \(h = 123\): \(s = 123^{2753} \bmod 3233 = 2746\), and \(2746^{17} \bmod 3233 = 123\). In Figure 3.5, tick the box to let an attacker change the signature by 1: verification fails.</p>
+  <p>Why sign the hash rather than the message? The message may be far longer than \(n\), and a hash is a short fixed-size fingerprint of it. Changing even one character changes the hash completely, so the old signature no longer matches.</p>
+
+  <aside class="callout simplification">
+    <span class="callout-title">Simplification</span>
+    <p>Signatures are often described as "encrypting with the private key". For RSA the arithmetic looks like that, but the description is misleading in general: other signature schemes don't work that way at all, and real RSA signatures use PSS padding rather than raw \(h^d\). Many certificates today use ECDSA, a signature scheme built on elliptic curves (Lesson 3.2), which does the same job with smaller keys.</p>
+  </aside>
+
+  <p>In TLS 1.3, RSA is used <em>only</em> for signatures. Older versions also let the browser encrypt the session key with the server's RSA public key, but that gave no forward secrecy (Lesson 3.1): stealing the server's private key later would unlock every recorded session. TLS 1.3 removed it.</p>
+
+  <h2>Certificates: why you trust the padlock</h2>
+  <p>A signature proves that whoever holds a private key signed something. But how does your browser know which public key belongs to your bank? An attacker in the middle could simply send its <em>own</em> public key and sign with its own private key.</p>
+  <p>The answer is a <strong>certificate</strong>: a short document that says, in effect, "the public key <em>such-and-such</em> belongs to <em>yourbank.com</em>, valid until <em>this date</em>", signed by a <strong>certificate authority</strong> (CA), an organization whose job is to check who controls a website before signing.</p>
+  <p>That moves the question to "why trust the CA's signature?", and the answer is a chain:</p>
+  <ol>
+    <li>The bank's certificate is signed by an <em>intermediate</em> CA.</li>
+    <li>The intermediate CA's certificate is signed by a <em>root</em> CA.</li>
+    <li>The root CA's public key is built into your operating system or browser, in a list called the <strong>root store</strong>. It was installed with the software, not received over the network, so the attacker can't swap it.</li>
+  </ol>
+  <p>During the handshake (Figure 3.1), the server sends its certificate and the intermediate one. Your browser then checks that:</p>
+  <ul>
+    <li>each signature in the chain verifies with the next certificate's public key, ending at a root in the root store;</li>
+    <li>the name in the certificate matches the site you asked for;</li>
+    <li>today's date is within the validity period, and the certificate hasn't been revoked;</li>
+    <li>the server's CertificateVerify message, a signature over the whole handshake so far, verifies with the public key in the certificate.</li>
+  </ul>
+  <p>That last check is what defeats the attacker in the middle. The attacker can forward the bank's real certificate, but it can't produce CertificateVerify without the bank's private key. And because the signature covers the server's Diffie–Hellman value, the attacker can't substitute its own key share either. Only then does your browser show the padlock.</p>
+
+  <aside class="callout sidebar">
+    <span class="callout-title">When a certificate authority fails</span>
+    <p>The system is only as trustworthy as the least careful CA in the root store. In 2011 a Dutch CA, DigiNotar, was hacked and fake certificates were issued for major sites. It was removed from root stores and went bankrupt. Since then, browsers require <strong>Certificate Transparency</strong>: every certificate must be recorded in public, append-only logs, so a mis-issued certificate for your bank can be spotted by anyone watching.</p>
+  </aside>
+
+
+  <aside class="callout math-link">
+    <span class="callout-title">Math Link</span>
+    <p>RSA is the first <strong>trapdoor</strong> one-way function in the course. Computing \(m^e \bmod n\) is easy for anyone. Undoing it is infeasible unless you know \(\varphi(n)\), and \(\varphi(n)\) is locked behind the factorization of \(n\). Euler's and Fermat's theorems make the trapdoor work; the difficulty of factoring keeps it shut. Running the trapdoor backwards gives signatures, and chains of signatures give certificates. The padlock in your browser is ultimately a claim about how hard it is to factor a 617-digit number.</p>
+  </aside>
+
+  <section class="quiz" data-quiz-id="3.3" aria-labelledby="quiz-heading">
+    <h2 id="quiz-heading">Check your understanding</h2>
+    <p>Your first answer to each question is the one that counts. Each answer shows an explanation, so read it even when you're right.</p>
+    <script type="application/json" class="quiz-data">
+[
+  {
+    "id": "q1", "type": "numeric",
+    "prompt": "Take \\(p = 5\\) and \\(q = 11\\), so \\(n = 55\\), and \\(e = 3\\). What is the private exponent \\(d\\)?",
+    "correct": 27,
+    "explanation": "\\(\\varphi(55) = 4 \\cdot 10 = 40\\). You need \\(3d \\equiv 1 \\pmod{40}\\). Since \\(3 \\cdot 27 = 81 = 2 \\cdot 40 + 1\\), \\(d = 27\\). Figure 3.5 or the extended Euclidean algorithm finds it directly."
+  },
+  {
+    "id": "q2", "type": "numeric",
+    "prompt": "With the same public key \\((n, e) = (55, 3)\\), encrypt the message \\(m = 7\\).",
+    "correct": 13,
+    "explanation": "\\(7^3 = 343\\), and \\(343 = 6 \\cdot 55 + 13\\), so \\(c = 13\\). Decrypting gives \\(13^{27} \\bmod 55 = 7\\)."
+  },
+  {
+    "id": "q3", "type": "numeric",
+    "prompt": "An attacker learns that \\(n = 3233\\) and \\(\\varphi(n) = 3120\\). Using \\(p + q = n - \\varphi(n) + 1\\), find the smaller of the two primes.",
+    "correct": 53,
+    "explanation": "\\(p + q = 3233 - 3120 + 1 = 114\\) and \\(pq = 3233\\), so \\(p\\) and \\(q\\) are the roots of \\(x^2 - 114x + 3233 = 0\\). The discriminant is \\(114^2 - 4 \\cdot 3233 = 64\\), so \\(x = (114 \\pm 8)/2\\), giving 53 and 61. Knowing \\(\\varphi(n)\\) is as good as knowing the factors."
+  },
+  {
+    "id": "q4", "type": "mc",
+    "prompt": "In the proof that RSA decrypts correctly, why is the congruence checked mod \\(p\\) and mod \\(q\\) separately?",
+    "choices": ["Because Euler's theorem doesn't apply to \\(n\\)", "So that messages sharing a factor with \\(n\\) are covered too: mod each prime, such an \\(m\\) is simply 0", "Because \\(p\\) and \\(q\\) are public", "It isn't necessary; it just makes the proof shorter"],
+    "correct": 1,
+    "explanation": "Euler's theorem needs \\(\\gcd(m, n) = 1\\). Working mod one prime at a time, Fermat's theorem handles every \\(m\\) not divisible by that prime, and \\(m \\equiv 0\\) handles the rest. Unique factorization then combines the two results."
+  },
+  {
+    "id": "q5", "type": "mc",
+    "prompt": "A server encrypts a one-word answer, \"yes\" or \"no\", with textbook RSA and your public key. Why can an eavesdropper learn the answer without factoring \\(n\\)?",
+    "choices": ["Because \\(e\\) is too small", "Because textbook RSA is deterministic: the eavesdropper encrypts both words itself and compares", "Because \\(d\\) is sent with the message", "It can't: RSA is secure"],
+    "correct": 1,
+    "explanation": "The same message always gives the same ciphertext, and the public key lets anyone encrypt. Padding with random bytes (OAEP) makes every encryption different and closes this hole."
+  },
+  {
+    "id": "q6", "type": "mc",
+    "prompt": "An attacker in the middle forwards the bank's genuine certificate to you. Which check stops it from impersonating the bank?",
+    "choices": ["The certificate's validity dates", "The name in the certificate", "The CertificateVerify signature, which needs the bank's private key", "The chain of signatures to a root CA"],
+    "correct": 2,
+    "explanation": "The forwarded certificate passes the chain, name and date checks: it's genuine. But CertificateVerify is a fresh signature over this handshake, and making it requires the private key that matches the certificate. The attacker doesn't have it."
+  },
+  {
+    "id": "q7", "type": "mc",
+    "prompt": "Why does your browser trust a root CA's public key?",
+    "choices": ["The server sends it during the handshake", "It is built into the operating system or browser in the root store, installed with the software rather than received over the network", "Root CAs sign their own certificates, which proves they're genuine", "The browser asks the CA over the internet each time"],
+    "correct": 1,
+    "explanation": "The chain of trust has to start somewhere that an attacker on the network can't reach. Root keys arrive with your software, so an eavesdropper on the Wi-Fi can't swap them. (Root certificates are self-signed, but that only shows internal consistency, not trustworthiness.)"
+  }
+]
+    </script>
+  </section>
+
+  <nav class="lesson-footer" id="lesson-footer" aria-label="Lesson navigation"></nav>
+</main>
+
+<script src="../../assets/vendor/katex/katex.min.js"></script>
+<script src="../../assets/vendor/katex/auto-render.min.js"></script>
+<script src="../../assets/js/core.js"></script>
+<script src="../../assets/js/widgets/rsa.js"></script>
+</body>
+</html>

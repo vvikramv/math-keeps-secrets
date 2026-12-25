@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>2.5 Fermat’s and Euler’s theorems · The Math That Keeps Secrets</title>
+  <link rel="stylesheet" href="../../assets/vendor/katex/katex.min.css">
+  <link rel="stylesheet" href="../../assets/css/style.css">
+</head>
+<body data-root="../../" data-lesson="2.5">
+
+<header class="site-header">
+  <div class="inner">
+    <a class="brand" href="../../index.html">The Math That Keeps Secrets</a>
+    <span class="crumb">Module 2 · The math toolkit</span>
+  </div>
+</header>
+
+<main>
+  <p class="eyebrow">Lesson 2.5</p>
+  <h1>Fermat’s and Euler’s theorems</h1>
+  <p class="lede">Powers in clock arithmetic always cycle back to 1, and two theorems say exactly when. They explain the patterns you've seen since Lesson 2.1, they give a fast way to tell primes from composites, and they are the reason RSA decryption works.</p>
+
+  <aside class="callout objectives">
+    <span class="callout-title">By the end of this lesson you can</span>
+    <ul>
+      <li>state Fermat's little theorem and use it to simplify large powers modulo a prime;</li>
+      <li>use it to prove that a number is composite without finding a factor;</li>
+      <li>compute Euler's \(\varphi(n)\), including \(\varphi(pq) = (p-1)(q-1)\);</li>
+      <li>explain, using Euler's theorem, why a tiny RSA example decrypts correctly, and why knowing the primes matters.</li>
+    </ul>
+  </aside>
+
+
+  <h2>A pattern in the powers</h2>
+  <p>The table below lists \(a^k \bmod n\): row \(a\), column \(k\). Cells equal to 1 are highlighted. Start with \(n = 7\), then try 11 and 13.</p>
+
+  <figure class="widget">
+    <div class="power-grid" data-n="7"></div>
+    <figcaption><strong>Figure 2.6</strong> · Powers modulo \(n\). Row \(a\), column \(k\) shows \(a^k \bmod n\). Rows that share a factor with \(n\) are dimmed. The outlined column is \(k = \varphi(n)\), defined later in the lesson.</figcaption>
+  </figure>
+
+  <p>For a prime \(n\), the column \(k = n - 1\) is <em>all</em> 1s. Every row returns to 1 by then, although some get there earlier (for \(n = 7\), row 2 reaches 1 at \(k = 3\)). Pierre de Fermat noticed this in 1640.</p>
+
+  <aside class="callout definition">
+    <span class="callout-title">Fermat's little theorem</span>
+    <p>If \(p\) is prime and \(p\) does not divide \(a\), then</p>
+    \[ a^{p-1} \equiv 1 \pmod p. \]
+  </aside>
+
+  <details class="proof">
+    <summary>Show me the proof</summary>
+    <div class="proof-body">
+      <p>Look at the \(p - 1\) numbers \(a, 2a, 3a, \dots, (p-1)a\), each reduced mod \(p\). By Lesson 2.2's clock theorem (with \(\gcd(a, p) = 1\)), the multiples \(0, a, 2a, \dots, (p-1)a\) land on all \(p\) positions, each exactly once. Leave out \(0\), and the remaining \(p-1\) values are exactly \(1, 2, \dots, p-1\) in some order.</p>
+      <p>Two lists containing the same numbers have the same product:</p>
+      \[ a \cdot 2a \cdot 3a \cdots (p-1)a \;\equiv\; 1 \cdot 2 \cdot 3 \cdots (p-1) \pmod p, \]
+      <p>that is, \(a^{p-1} \cdot (p-1)! \equiv (p-1)! \pmod p\). Every factor of \((p-1)!\) is coprime to \(p\), so each has an inverse mod \(p\) (Lesson 2.3). Multiplying both sides by those inverses cancels \((p-1)!\), leaving \(a^{p-1} \equiv 1\). <span class="qed">∎</span></p>
+    </div>
+  </details>
+
+  <h3>Use 1: shrinking huge exponents</h3>
+  <p>Since \(a^{p-1} \equiv 1\), whole blocks of \(p - 1\) in the exponent disappear. Only the exponent's remainder mod \(p - 1\) matters. For example, \(3^{2026} \bmod 7\): here \(p - 1 = 6\) and \(2026 = 6 \cdot 337 + 4\), so</p>
+  \[ 3^{2026} = \left(3^{6}\right)^{337} \cdot 3^4 \equiv 1^{337} \cdot 81 \equiv 4 \pmod 7. \]
+  <p>Notice the rule: <strong>modulo a prime \(p\), exponents work modulo \(p - 1\)</strong>. Keep that in mind; it is the heart of RSA.</p>
+
+  <h3>Use 2: proving a number is composite</h3>
+  <p>Turn the theorem around. If \(n\) is prime, then \(2^{n-1} \equiv 1 \pmod n\). So if \(2^{n-1} \not\equiv 1\), then \(n\) is <em>definitely not prime</em>. With square-and-multiply, this check takes a fraction of a second even for a 300-digit \(n\).</p>
+  <p>Try \(n = 91\): \(2^{90} \bmod 91 = 64\), not 1, so 91 is composite. (Indeed \(91 = 7 \times 13\).) The remarkable part is that the test proved 91 composite <em>without finding a factor</em>. For huge numbers that matters, because finding factors is the hard problem.</p>
+  <p>The test can be fooled the other way. \(3^{90} \bmod 91 = 1\), so base 3 fails to expose 91. Worse, \(561 = 3 \times 11 \times 17\) satisfies \(a^{560} \equiv 1 \pmod{561}\) for <em>every</em> \(a\) coprime to 561. You computed \(7^{560} \equiv 1\) in Lesson 2.4. Composite numbers like this are called <strong>Carmichael numbers</strong>, and there are infinitely many of them.</p>
+
+  <aside class="callout sidebar">
+    <span class="callout-title">How real software finds primes</span>
+    <p>Programs that generate cryptographic primes use the <strong>Miller–Rabin test</strong>, a strengthened Fermat test that Carmichael numbers can't fool. Each round with a random base catches a composite with probability at least \(3/4\). Enough rounds make the chance of a mistake smaller than \(2^{-100}\), far less likely than a hardware fault. Combined with Lesson 2.2's "about one in \(\ln N\) is prime", that's how your device makes a fresh large prime in a fraction of a second.</p>
+  </aside>
+
+  <h2>Euler's theorem: beyond primes</h2>
+  <p>Now set \(n = 10\) in Figure 2.6. Rows 2, 4, 5, 6 and 8 share a factor with 10, are dimmed, and never reach 1. The other rows (1, 3, 7, 9) all reach 1 at column 4. That is why \(7^4 \equiv 1 \pmod{10}\) in Lesson 2.1. The number 4 counts those rows.</p>
+
+  <aside class="callout definition">
+    <span class="callout-title">Definition</span>
+    <p><strong>Euler's phi function</strong> \(\varphi(n)\) is the number of whole numbers from 1 to \(n\) that are coprime to \(n\).</p>
+  </aside>
+
+  <p>So \(\varphi(10) = 4\), counting 1, 3, 7 and 9. For a prime \(p\), every number from 1 to \(p-1\) is coprime to it, so \(\varphi(p) = p - 1\). For a product of two different primes there is a simple formula:</p>
+  \[ \varphi(pq) = (p - 1)(q - 1). \]
+  <p>For example, \(\varphi(15) = 2 \cdot 4 = 8\), counting 1, 2, 4, 7, 8, 11, 13 and 14.</p>
+
+  <details class="proof">
+    <summary>Show me the proof: \(\varphi(pq) = (p-1)(q-1)\)</summary>
+    <div class="proof-body">
+      <p>Among \(1, 2, \dots, pq\), a number fails to be coprime to \(pq\) exactly when it is a multiple of \(p\) or of \(q\). There are \(q\) multiples of \(p\) (namely \(p, 2p, \dots, qp\)) and \(p\) multiples of \(q\). The only number counted twice is \(pq\) itself, since \(p\) and \(q\) are different primes. So the count of non-coprime numbers is \(q + p - 1\), and</p>
+      \[ \varphi(pq) = pq - p - q + 1 = (p - 1)(q - 1). \;\; \text{∎} \]
+    </div>
+  </details>
+
+  <aside class="callout definition">
+    <span class="callout-title">Euler's theorem</span>
+    <p>If \(\gcd(a, n) = 1\), then</p>
+    \[ a^{\varphi(n)} \equiv 1 \pmod n. \]
+    <p>When \(n\) is prime, \(\varphi(n) = n - 1\) and this is Fermat's little theorem.</p>
+  </aside>
+
+  <details class="proof">
+    <summary>Show me the proof</summary>
+    <div class="proof-body">
+      <p>It is Fermat's proof with a smaller list. Let \(r_1, \dots, r_{\varphi(n)}\) be the numbers from 1 to \(n\) that are coprime to \(n\). Multiply each by \(a\) and reduce mod \(n\).</p>
+      <p>Each \(a r_i\) is still coprime to \(n\) (a prime dividing \(n\) and \(a r_i\) would divide \(a\) or \(r_i\)). And they are all different: if \(a r_i \equiv a r_j\), multiplying by \(a^{-1}\) gives \(r_i \equiv r_j\). So the new list is the old list in a different order, and the two products agree:</p>
+      \[ a^{\varphi(n)}\, r_1 r_2 \cdots r_{\varphi(n)} \equiv r_1 r_2 \cdots r_{\varphi(n)} \pmod n. \]
+      <p>Cancel each \(r_i\) using its inverse, leaving \(a^{\varphi(n)} \equiv 1\). <span class="qed">∎</span></p>
+    </div>
+  </details>
+
+  <h2>A first look at RSA</h2>
+  <p>Euler's theorem says exponents work modulo \(\varphi(n)\). So if two exponents \(e\) and \(d\) satisfy \(ed \equiv 1 \pmod{\varphi(n)}\), then \(ed = 1 + k\varphi(n)\) for some \(k\), and for any message \(m\) coprime to \(n\):</p>
+  \[ \left(m^e\right)^d = m^{ed} = m^{1 + k\varphi(n)} = m \cdot \left(m^{\varphi(n)}\right)^k \equiv m \cdot 1^k = m \pmod n. \]
+  <p>Raising to the power \(e\) scrambles the message, and raising to the power \(d\) unscrambles it. Here it is with tiny numbers:</p>
+  <ul>
+    <li>Take the primes \(p = 3\) and \(q = 11\), so \(n = 33\) and \(\varphi(33) = 2 \cdot 10 = 20\).</li>
+    <li>Pick \(e = 3\). Its inverse mod 20 is \(d = 7\), since \(3 \cdot 7 = 21 \equiv 1 \pmod{20}\) (Lesson 2.3).</li>
+    <li>Encrypt the message \(m = 4\): \(4^3 = 64 \equiv 31 \pmod{33}\).</li>
+    <li>Decrypt: \(31^7 \bmod 33 = 4\). (Check it with Figure 2.5.)</li>
+  </ul>
+
+  <p>Now the crucial question: who can compute \(d\)? Finding the inverse of \(e\) is easy, but only modulo \(\varphi(n)\). Computing \(\varphi(n) = (p-1)(q-1)\) is trivial if you know \(p\) and \(q\). If you only know \(n\), nobody knows a way to find \(\varphi(n)\) that is faster than factoring \(n\). So \(n\) and \(e\) can be published, and only the person who chose the primes can decrypt.</p>
+
+  <aside class="callout simplification">
+    <span class="callout-title">Simplification</span>
+    <p>The argument above assumed \(\gcd(m, n) = 1\). RSA decrypts correctly for every \(m\) from 0 to \(n-1\), but the proof needs one more step, given in Lesson 3.3. Also, real RSA never encrypts a message directly like this. It adds random padding first, for reasons Lesson 3.3 explains.</p>
+  </aside>
+
+  <aside class="callout math-link">
+    <span class="callout-title">Math Link</span>
+    <p>This is a <strong>trapdoor one-way function</strong>, the idea promised in Lesson 1.3. Raising to the power \(e\) mod \(n\) is easy for anyone (Lesson 2.4). Undoing it seems infeasible, <em>unless</em> you know a secret, the factors \(p\) and \(q\), which makes it easy. The trapdoor is \(\varphi(n)\): easy with the factors, apparently as hard as factoring without them. A 17th-century theorem about remainders is what lets a stranger send you a secret.</p>
+  </aside>
+
+  <section class="quiz" data-quiz-id="2.5" aria-labelledby="quiz-heading">
+    <h2 id="quiz-heading">Check your understanding</h2>
+    <p>Your first answer to each question is the one that counts. Each answer shows an explanation, so read it even when you're right.</p>
+    <script type="application/json" class="quiz-data">
+[
+  {
+    "id": "q1", "type": "numeric",
+    "prompt": "Compute \\(5^{16} \\bmod 17\\) without multiplying anything.",
+    "correct": 1,
+    "explanation": "17 is prime and does not divide 5, so Fermat's little theorem gives \\(5^{17-1} \\equiv 1 \\pmod{17}\\)."
+  },
+  {
+    "id": "q2", "type": "numeric",
+    "prompt": "Compute \\(2^{100} \\bmod 11\\). (Answer from 0 to 10.)",
+    "correct": 1,
+    "explanation": "11 is prime, so exponents work mod 10. \\(100 = 10 \\cdot 10 + 0\\), so \\(2^{100} = (2^{10})^{10} \\equiv 1^{10} = 1 \\pmod{11}\\)."
+  },
+  {
+    "id": "q3", "type": "numeric",
+    "prompt": "Compute \\(3^{2027} \\bmod 7\\). (Answer from 0 to 6.)",
+    "correct": 5,
+    "explanation": "Modulo 7, exponents work mod 6. \\(2027 = 6 \\cdot 337 + 5\\), so \\(3^{2027} \\equiv 3^5 = 243 = 34 \\cdot 7 + 5 \\equiv 5\\). (Equivalently, it is \\(3 \\times 3^{2026} \\equiv 3 \\cdot 4 = 12 \\equiv 5\\), using the lesson's example.)"
+  },
+  {
+    "id": "q4", "type": "numeric",
+    "prompt": "Compute \\(\\varphi(35)\\).",
+    "correct": 24,
+    "explanation": "\\(35 = 5 \\cdot 7\\), a product of two different primes, so \\(\\varphi(35) = (5-1)(7-1) = 4 \\cdot 6 = 24\\)."
+  },
+  {
+    "id": "q5", "type": "numeric",
+    "prompt": "Compute \\(\\varphi(12)\\) by listing the numbers from 1 to 12 that are coprime to 12.",
+    "correct": 4,
+    "explanation": "They are 1, 5, 7 and 11. (12 is not a product of two <em>different</em> primes, since \\(12 = 2^2 \\cdot 3\\), so the \\((p-1)(q-1)\\) formula doesn't apply.)"
+  },
+  {
+    "id": "q6", "type": "mc",
+    "prompt": "A computer finds that \\(2^{90} \\bmod 91 = 64\\). What can you conclude?",
+    "choices": [
+      "91 is prime.",
+      "91 is definitely composite, even though no factor has been found.",
+      "Nothing, because the test only works with base 3.",
+      "91 is a Carmichael number."
+    ],
+    "correct": 1,
+    "explanation": "If 91 were prime, Fermat's theorem would force \\(2^{90} \\equiv 1\\). It isn't 1, so 91 is composite. A result of 1 would <em>not</em> have proved primality: base 3 gives \\(3^{90} \\equiv 1 \\pmod{91}\\) even though \\(91 = 7 \\cdot 13\\). 91 is not a Carmichael number, because base 2 exposes it."
+  },
+  {
+    "id": "q7", "type": "numeric",
+    "prompt": "In the lesson's tiny RSA example (\\(n = 33\\), \\(e = 3\\), \\(d = 7\\)), you receive the ciphertext \\(c = 13\\). Decrypt it: compute \\(13^7 \\bmod 33\\).",
+    "correct": 7,
+    "explanation": "Square-and-multiply: \\(13^2 = 169 \\equiv 4\\), \\(13^4 \\equiv 16\\), and \\(7 = 4 + 2 + 1\\), so \\(13^7 \\equiv 16 \\cdot 4 \\cdot 13 = 832 = 25 \\cdot 33 + 7 \\equiv 7\\). Check by encrypting: \\(7^3 = 343 = 10 \\cdot 33 + 13\\)."
+  },
+  {
+    "id": "q8", "type": "mc",
+    "prompt": "In RSA, \\(n\\) and \\(e\\) are public. Why can't an eavesdropper simply compute \\(d\\) with the extended Euclidean algorithm?",
+    "choices": [
+      "The extended Euclidean algorithm is too slow for large numbers.",
+      "\\(d\\) is the inverse of \\(e\\) modulo \\(\\varphi(n)\\), and computing \\(\\varphi(n)\\) seems to require the prime factors of \\(n\\).",
+      "\\(e\\) has no inverse.",
+      "\\(d\\) is chosen at random and is unrelated to \\(e\\)."
+    ],
+    "correct": 1,
+    "explanation": "Inverses are easy to find, but you need the right modulus, \\(\\varphi(n) = (p-1)(q-1)\\). With \\(p\\) and \\(q\\) it is one multiplication; without them, no known method beats factoring \\(n\\). That is the trapdoor."
+  }
+]
+    </script>
+  </section>
+
+  <nav class="lesson-footer" id="lesson-footer" aria-label="Lesson navigation"></nav>
+</main>
+
+<script src="../../assets/vendor/katex/katex.min.js"></script>
+<script src="../../assets/vendor/katex/auto-render.min.js"></script>
+<script src="../../assets/js/core.js"></script>
+<script src="../../assets/js/widgets/power-grid.js"></script>
+</body>
+</html>

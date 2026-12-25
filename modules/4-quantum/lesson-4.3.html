@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>4.3 Grover’s algorithm · The Math That Keeps Secrets</title>
+  <link rel="stylesheet" href="../../assets/vendor/katex/katex.min.css">
+  <link rel="stylesheet" href="../../assets/css/style.css">
+</head>
+<body data-root="../../" data-lesson="4.3">
+
+<header class="site-header">
+  <div class="inner">
+    <a class="brand" href="../../index.html">The Math That Keeps Secrets</a>
+    <span class="crumb">Module 4 · The quantum threat</span>
+  </div>
+</header>
+
+<main>
+  <p class="eyebrow">Lesson 4.3</p>
+  <h1>Grover’s algorithm</h1>
+  <p class="lede">Shor's algorithm needs a hidden period. Symmetric ciphers like AES have no such structure, so the only general attack is trying keys. A quantum computer can speed that up too, but only by a square root. This lesson shows how, with a picture from high-school geometry, and why the fix is as simple as doubling the key length.</p>
+
+  <aside class="callout objectives">
+    <span class="callout-title">By the end of this lesson you can</span>
+    <ul>
+      <li>describe one Grover step as two reflections, and watch it amplify the right answer;</li>
+      <li>explain why about \(\frac{\pi}{4}\sqrt N\) steps are needed, using a rotation argument;</li>
+      <li>compute the quantum security of AES-128 and AES-256. <strong>This is the most important objective.</strong></li>
+      <li>explain why hashes and symmetric ciphers survive the quantum threat with larger sizes.</li>
+    </ul>
+  </aside>
+
+  <h2>Searching without structure</h2>
+  <p>Suppose the eavesdropper has one block of known plaintext and its AES ciphertext, and wants the key. Lesson 2.6 measured the classical cost: with \(N = 2^{128}\) possible keys, trying them in turn takes \(N/2\) tries on average. Nothing about AES lets you skip ahead: a wrong key tells you nothing about the right one.</p>
+  <p>In 1996 Lov Grover found a quantum algorithm for exactly this kind of unstructured search. It needs only about \(\frac{\pi}{4}\sqrt N\) steps. Each step runs AES once, as a quantum circuit, on a superposition of all keys.</p>
+
+  <h2>Two reflections</h2>
+  <p>Start with all \(N\) candidates in equal superposition: each has amplitude \(1/\sqrt N\), so measuring now would just give a random guess. One <strong>Grover step</strong> then does two things:</p>
+  <ol>
+    <li><strong>Mark.</strong> Flip the sign of the amplitude of the correct key, and only that key. A circuit that checks "does this key turn the plaintext into the ciphertext?" can do this without ever revealing which key it flipped.</li>
+    <li><strong>Reflect about the mean.</strong> Replace every amplitude \(v\) by \(2\bar v - v\), where \(\bar v\) is the average amplitude. Amplitudes just above the mean end up just below it, and the one negative amplitude, far below the mean, ends up far above it.</li>
+  </ol>
+  <p>Each step moves amplitude from the wrong keys to the right one. Watch it happen in Figure 4.3: do the two halves separately first, then use the full step.</p>
+
+  <figure class="widget">
+    <div class="grover" data-n="16"></div>
+    <figcaption><strong>Figure 4.3</strong> · Grover's search. Top: the amplitude of each item (red is the one you're looking for), with the mean dashed. Bottom: the chance of measuring the right item after each step. With \(N = 16\), three steps raise it from 6% to 96%. Try larger \(N\), and try going past the peak.</figcaption>
+  </figure>
+
+  <h3>Why \(\frac{\pi}{4}\sqrt N\)?</h3>
+  <p>Group the amplitudes into two numbers: the amplitude of the right key, and the (common) amplitude of all the wrong ones. The state is then a unit vector in a plane, and it starts at a small angle \(\theta\) from the "all wrong" direction, where</p>
+  \[ \sin\theta = \frac{1}{\sqrt N}. \]
+  <p>Both halves of a Grover step are <em>reflections</em> of that plane: the first in the "all wrong" line, the second in the line through the starting state. Two reflections in lines at angle \(\theta\) to each other make a <strong>rotation</strong> by \(2\theta\). So after \(k\) steps the state is at angle \((2k + 1)\theta\), and the chance of measuring the right key is \(\sin^2\big((2k+1)\theta\big)\). That's the curve in Figure 4.3.</p>
+  <p>The chance is nearly 1 when the angle reaches \(\frac{\pi}{2}\), at \(k \approx \frac{\pi}{4\theta}\). For large \(N\), \(\theta\) is tiny and \(\theta \approx \sin\theta = 1/\sqrt N\) (the small-angle approximation), so</p>
+  \[ k \approx \frac{\pi}{4}\sqrt N. \]
+  <p>This also explains why going too far is bad: keep rotating past \(\frac{\pi}{2}\) and the chance falls again.</p>
+
+  <details class="proof">
+    <summary>Show me the proof: two reflections make a rotation</summary>
+    <div class="proof-body">
+      <p>Reflecting in a line through the origin at angle \(\phi\) sends a vector at angle \(\alpha\) to angle \(2\phi - \alpha\). Reflect first in the line at angle \(0\), then in the line at angle \(\theta\):</p>
+      \[ \alpha \;\longrightarrow\; -\alpha \;\longrightarrow\; 2\theta - (-\alpha) = \alpha + 2\theta. \]
+      <p>Every vector turns by \(2\theta\), whatever its starting angle, so the composition is a rotation by \(2\theta\). (In the Grover picture, the first reflection, "flip the sign of the right key", is a reflection in the "all wrong" axis; the second, "reflect about the mean", is a reflection in the line through the equal superposition, which sits at angle \(\theta\).) <span class="qed">∎</span></p>
+    </div>
+  </details>
+
+  <h2>What it means for keys and hashes</h2>
+  <p>For a \(b\)-bit key, \(N = 2^b\) and Grover needs about \(\sqrt{2^b} = 2^{b/2}\) steps. A quantum computer halves the number of bits of security, and no more: it has been proved that <em>no</em> quantum algorithm can search an unstructured space faster than about \(\sqrt N\) steps.</p>
+  <table>
+    <thead><tr><th>Key or hash</th><th>Classical attack</th><th>With Grover</th><th>Verdict</th></tr></thead>
+    <tbody>
+      <tr><td>AES-128 key</td><td class="num">\(2^{128}\)</td><td class="num">about \(2^{64}\)</td><td>Weakened</td></tr>
+      <tr><td>AES-256 key</td><td class="num">\(2^{256}\)</td><td class="num">about \(2^{128}\)</td><td>Safe</td></tr>
+      <tr><td>SHA-256 preimage</td><td class="num">\(2^{256}\)</td><td class="num">about \(2^{128}\)</td><td>Safe</td></tr>
+      <tr><td>SHA-256 collision</td><td class="num">\(2^{128}\) (birthday)</td><td class="num">no practical gain</td><td>Safe</td></tr>
+    </tbody>
+  </table>
+  <p>The fix for symmetric cryptography is simple: <strong>double the key length.</strong> AES-256 under Grover is as hard as AES-128 is today. TLS 1.3 already offers AES-256-GCM, and ChaCha20 always uses 256-bit keys, so this part of the migration is largely done.</p>
+  <p>And \(2^{64}\) Grover steps for AES-128 is far harder than it sounds. The steps must run one after another (splitting the search across many quantum computers helps only by the square root of their number), and each step is a full AES computation on an error-corrected machine. Many experts consider AES-128 safe in practice even against quantum computers. Using AES-256 removes the question.</p>
+
+
+  <aside class="callout sidebar">
+    <span class="callout-title">Shor versus Grover</span>
+    <p>Shor's algorithm turns an exponential problem into a polynomial one: adding bits to an RSA key barely slows it down. Grover only takes a square root, so adding bits works perfectly: each extra bit of key doubles the classical work and multiplies Grover's work by \(\sqrt 2\). That's why public-key cryptography needs entirely new mathematics (Module 5), while symmetric cryptography just needs bigger numbers.</p>
+  </aside>
+
+  <aside class="callout math-link">
+    <span class="callout-title">Math Link</span>
+    <p>Grover's algorithm is geometry: two reflections make a rotation by \(2\theta\), and \(\sin\theta = 1/\sqrt N\) means about \(\frac{\pi}{4}\sqrt N\) rotations reach the answer. The square root is the whole story. It turns \(2^{128}\) into \(2^{64}\), and \(2^{256}\) into \(2^{128}\). Against an exponential, a square root is a setback, not a catastrophe: doubling the exponent restores the one-way function.</p>
+  </aside>
+
+  <section class="quiz" data-quiz-id="4.3" aria-labelledby="quiz-heading">
+    <h2 id="quiz-heading">Check your understanding</h2>
+    <p>Your first answer to each question is the one that counts. Each answer shows an explanation, so read it even when you're right.</p>
+    <script type="application/json" class="quiz-data">
+[
+  {
+    "id": "q1", "type": "numeric",
+    "prompt": "About how many Grover steps are needed to search \\(N = 1{,}000{,}000\\) items? Use \\(\\frac{\\pi}{4}\\sqrt N\\) and round to the nearest whole number.",
+    "correct": 785,
+    "explanation": "\\(\\sqrt{1{,}000{,}000} = 1000\\), and \\(\\frac{\\pi}{4} \\cdot 1000 \\approx 785.4\\). An ordinary search needs about 500,000 guesses on average."
+  },
+  {
+    "id": "q2", "type": "numeric",
+    "prompt": "With Grover's algorithm, searching all AES-128 keys takes about \\(2^x\\) steps. What is \\(x\\)?",
+    "correct": 64,
+    "explanation": "\\(\\sqrt{2^{128}} = 2^{64}\\)."
+  },
+  {
+    "id": "q3", "type": "numeric",
+    "prompt": "And for AES-256? About \\(2^x\\) steps: what is \\(x\\)?",
+    "correct": 128,
+    "explanation": "\\(\\sqrt{2^{256}} = 2^{128}\\), the same as a classical attack on AES-128 today: far out of reach."
+  },
+  {
+    "id": "q4", "type": "numeric",
+    "prompt": "In Figure 4.3 with \\(N = 16\\), how many full Grover steps give the highest chance of finding the marked item?",
+    "correct": 3,
+    "explanation": "\\(\\sin\\theta = 1/4\\), so \\(\\theta \\approx 0.2527\\) and \\(\\frac{\\pi}{4\\theta} \\approx 3.1\\). After 3 steps the chance is \\(\\sin^2(7\\theta) \\approx 96\\%\\); a fourth step overshoots."
+  },
+  {
+    "id": "q5", "type": "mc",
+    "prompt": "Why can't a cleverer quantum algorithm search keys much faster than Grover's?",
+    "choices": ["Because quantum computers are too small", "Because it has been proved that unstructured search needs about \\(\\sqrt N\\) steps on any quantum computer", "Because AES is a quantum-safe algorithm by design", "It can: Shor's algorithm breaks AES"],
+    "correct": 1,
+    "explanation": "This lower bound (1997) means Grover is optimal for unstructured search. Shor's algorithm needs a hidden period, which AES doesn't have."
+  },
+  {
+    "id": "q6", "type": "mc",
+    "prompt": "Why does doubling the key length defend against Grover but not against Shor?",
+    "choices": ["Because Grover only takes a square root of an exponential cost, while Shor makes the cost polynomial", "Because Shor's algorithm only works on short keys", "Because longer keys are slower to compute", "It defends against both equally"],
+    "correct": 0,
+    "explanation": "Against Grover, \\(2^{b}\\) becomes \\(2^{b/2}\\), so doubling \\(b\\) restores the original security. Against Shor, the cost grows only polynomially with the key size, so adding bits barely helps."
+  },
+  {
+    "id": "q7", "type": "mc",
+    "prompt": "In the geometric picture, what does one full Grover step do to the state?",
+    "choices": ["Measures it", "Rotates it by \\(2\\theta\\) towards the correct answer", "Reflects it once", "Doubles its length"],
+    "correct": 1,
+    "explanation": "The two reflections compose to a rotation by \\(2\\theta\\), where \\(\\sin\\theta = 1/\\sqrt N\\). Lengths never change, because quantum gates preserve length."
+  }
+]
+    </script>
+  </section>
+
+  <nav class="lesson-footer" id="lesson-footer" aria-label="Lesson navigation"></nav>
+</main>
+
+<script src="../../assets/vendor/katex/katex.min.js"></script>
+<script src="../../assets/vendor/katex/auto-render.min.js"></script>
+<script src="../../assets/js/core.js"></script>
+<script src="../../assets/js/widgets/grover.js"></script>
+</body>
+</html>

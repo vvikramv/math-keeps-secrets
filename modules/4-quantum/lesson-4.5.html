@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>4.5 AI and cryptography · The Math That Keeps Secrets</title>
+  <link rel="stylesheet" href="../../assets/vendor/katex/katex.min.css">
+  <link rel="stylesheet" href="../../assets/css/style.css">
+</head>
+<body data-root="../../" data-lesson="4.5">
+
+<header class="site-header">
+  <div class="inner">
+    <a class="brand" href="../../index.html">The Math That Keeps Secrets</a>
+    <span class="crumb">Module 4 · The quantum threat</span>
+  </div>
+</header>
+
+<main>
+  <p class="eyebrow">Lesson 4.5</p>
+  <h1>AI and cryptography</h1>
+  <p class="lede">If quantum computers threaten cryptography, what about artificial intelligence? The honest answer has two halves. AI is no threat to the mathematics: there are no patterns in a good cipher's output for it to learn. But cryptography is used by people and implemented in software, and there AI is already changing things, for attackers and defenders alike.</p>
+
+  <aside class="callout objectives">
+    <span class="callout-title">By the end of this lesson you can</span>
+    <ul>
+      <li>explain why machine learning can't find patterns in the output of a well-designed cipher. <strong>This is the most important objective.</strong></li>
+      <li>describe a side-channel attack and carry one out in a simulation;</li>
+      <li>name the places where AI genuinely changes security: implementations, software bugs, passwords and people;</li>
+      <li>give examples of cryptography protecting AI systems and their output.</li>
+    </ul>
+  </aside>
+
+  <h2>Why AI doesn't break the mathematics</h2>
+  <p>Machine learning finds statistical patterns in data: which pixels tend to make a cat, which words tend to follow "the". Frequency analysis (Lesson 0.1) was exactly this kind of pattern-finding, done by hand, and it destroyed substitution ciphers because their output kept the patterns of English.</p>
+  <p>Modern ciphers are designed so that this can't work. Their output is meant to be <em>indistinguishable from random</em>: no test, statistical or otherwise, should be able to tell AES ciphertext from coin flips without the key. That isn't a hope. Cryptographers attack ciphers with every statistical tool they have before a cipher is standardized, and keep attacking for decades after. A pattern that a neural network could learn would be a pattern those tools could find, and AES would already be considered broken. You saw why in Figure 3.6: flip one input bit and about half the output bits change, unpredictably.</p>
+  <p>The hard problems are similar. Factoring and discrete logarithms have been studied by mathematicians for centuries. A fast method for either would be a mathematical breakthrough, and it would break RSA no matter who, or what, found it. AI tools are now used to help mathematicians explore ideas, and it would be unwise to rule out a contribution to cryptanalysis one day. But there is no evidence that machine learning helps solve these problems, and no reason to expect pattern-matching to succeed where pattern-free design is the whole point.</p>
+
+  <h2>Where AI does matter: implementations</h2>
+  <p>The mathematics can be perfect while the software running it leaks. A <strong>side channel</strong> is any unintended signal that reveals something about a secret: how long an operation takes, how much power a chip draws, the faint radio emissions from a circuit. Lesson 3.6 noted that real breaks of TLS mostly come from implementation mistakes; side channels are a large family of them.</p>
+  <p>Here's a classic example. A device checks a 6-letter code by comparing it to the secret one letter at a time and stopping at the first mismatch. Wrong codes are always rejected, but a code whose first letter is right takes slightly longer to reject, because the device compared one more letter. Measure carefully, and the time reveals the code one letter at a time: \(26 \times 6 = 156\) guesses instead of \(26^6 \approx 309\) million.</p>
+
+  <figure class="widget">
+    <div class="timing"></div>
+    <figcaption><strong>Figure 4.5</strong> · A timing attack on a naive code check (simulated). Time all 26 letters for the next position; the slowest to be rejected is probably correct. With medium noise, one measurement per letter often misleads you; averaging 10 or 100 brings the signal out. Then tick the constant-time fix and try again.</figcaption>
+  </figure>
+
+  <p>The averaging you just did is statistics. Real side-channel signals are far noisier and more complicated: thousands of power measurements, each a messy waveform. Extracting a key from them is a pattern-recognition problem, and deep learning has become one of the best tools for it. This is where AI genuinely helps attackers. The defence is careful engineering: <strong>constant-time</strong> code whose timing and power use don't depend on secret values, and hardware designed to hide its signals.</p>
+
+  <h2>Where AI does matter: bugs, passwords and people</h2>
+  <ul>
+    <li><strong>Finding bugs.</strong> Mistakes like Heartbleed (Lesson 3.6) are a needle-in-a-haystack search through millions of lines of code. AI systems now help security researchers read code and generate test inputs, and have found real vulnerabilities that humans missed. The same tools help attackers, which is why defenders are racing to use them first.</li>
+    <li><strong>Guessing passwords.</strong> Cryptographic keys are random; human passwords aren't. Models trained on leaked password lists learn how people really choose passwords ("Summer2025!") and guess them in a smarter order. A long, random password, or a password manager, defeats this, because there's no human pattern left to learn.</li>
+    <li><strong>Fooling people.</strong> The easiest way around encryption is to persuade someone to hand over the key. AI makes phishing messages fluent and personal, and can imitate a familiar voice on the phone. No mathematics protects you from typing your password into a convincing fake site, which is why Lesson 3.3's certificates check the site's <em>name</em>, and why multi-factor authentication matters.</li>
+  </ul>
+
+
+  <h2>The other direction: cryptography for AI</h2>
+  <p>Cryptography is also becoming part of how AI is made trustworthy:</p>
+  <ul>
+    <li><strong>Where did this image come from?</strong> Cameras and editing software can attach a digital signature (Lesson 3.3) to a photo recording how it was made, so a viewer can check whether it was edited or generated. The leading standard for this is called C2PA, or "content credentials".</li>
+    <li><strong>Is this the real model?</strong> Model files can be signed like software updates, so you know a downloaded model hasn't been tampered with.</li>
+    <li><strong>Computing on data nobody can see.</strong> <em>Homomorphic encryption</em> lets a server compute on encrypted data without decrypting it, for example running a medical model on encrypted patient records. It's built on the same lattice mathematics as Module 5, and Lesson 6.3 returns to it.</li>
+  </ul>
+
+  <aside class="callout math-link">
+    <span class="callout-title">Math Link</span>
+    <p>A one-way function is precisely a place where pattern-finding fails: the output looks random to anyone without the key, so there's nothing for a learning algorithm to learn. That's why AI doesn't threaten AES or the hard problems behind RSA. The weak points are everything around the mathematics: code that leaks timing, passwords that follow human habits, and people who can be fooled. Quantum computers threaten the mathematics itself, and only in public-key cryptography. AI threatens the edges. Module 5 repairs the mathematics; good engineering and careful habits protect the edges.</p>
+  </aside>
+
+  <section class="quiz" data-quiz-id="4.5" aria-labelledby="quiz-heading">
+    <h2 id="quiz-heading">Check your understanding</h2>
+    <p>Your first answer to each question is the one that counts. Each answer shows an explanation, so read it even when you're right.</p>
+    <script type="application/json" class="quiz-data">
+[
+  {
+    "id": "q1", "type": "mc",
+    "prompt": "Why can't a neural network learn to read AES ciphertext without the key?",
+    "choices": ["Because AES ciphertext is too long", "Because AES is designed so its output is indistinguishable from random: there is no statistical pattern to learn", "Because neural networks can't process binary data", "Because AES is secret"],
+    "correct": 1,
+    "explanation": "Learning needs patterns. Ciphers are attacked with statistical tests for years; any learnable pattern would already have shown up as a break."
+  },
+  {
+    "id": "q2", "type": "numeric",
+    "prompt": "How many codes are there with 6 letters from A to Z? (This is the cost of trying them all.)",
+    "correct": 308915776,
+    "explanation": "\\(26^6 = 308{,}915{,}776\\)."
+  },
+  {
+    "id": "q3", "type": "numeric",
+    "prompt": "With the timing leak, you try all 26 letters for each of the 6 positions, once each. How many guesses is that?",
+    "correct": 156,
+    "explanation": "\\(26 \\times 6 = 156\\). The leak turns a search of size \\(26^6\\) into six searches of size 26: from exponential to linear. With 100 repeats to beat the noise, it's still only 15,600."
+  },
+  {
+    "id": "q4", "type": "mc",
+    "prompt": "What fixes the timing leak in Figure 4.5?",
+    "choices": ["A longer code", "A faster processor", "A constant-time check, which compares every letter whatever happens", "Encrypting the code with AES"],
+    "correct": 2,
+    "explanation": "If the time taken doesn't depend on how many letters are right, the measurements carry no information. A longer code only slows the attack linearly."
+  },
+  {
+    "id": "q5", "type": "mc",
+    "prompt": "Which of these is a realistic way AI helps attackers today?",
+    "choices": ["Factoring 2048-bit RSA keys", "Predicting AES keys from ciphertext", "Writing convincing personalized phishing messages and analysing side-channel measurements", "Finding SHA-256 collisions"],
+    "correct": 2,
+    "explanation": "AI is strong at language and at extracting signals from noisy data. It has no known advantage against the mathematics of RSA, AES or SHA-256."
+  },
+  {
+    "id": "q6", "type": "mc",
+    "prompt": "How can a digital signature help with AI-generated images?",
+    "choices": ["It makes generated images impossible to create", "A camera or editing tool can sign a record of how the image was made, so anyone can check it hasn't been altered since", "It encrypts the image so only the owner can see it", "It detects AI images by their pixels"],
+    "correct": 1,
+    "explanation": "Signatures prove origin and integrity (Lesson 3.3). Content-credential standards attach a signed history to an image; any later change breaks the signature."
+  }
+]
+    </script>
+  </section>
+
+  <nav class="lesson-footer" id="lesson-footer" aria-label="Lesson navigation"></nav>
+</main>
+
+<script src="../../assets/vendor/katex/katex.min.js"></script>
+<script src="../../assets/vendor/katex/auto-render.min.js"></script>
+<script src="../../assets/js/core.js"></script>
+<script src="../../assets/js/widgets/timing.js"></script>
+</body>
+</html>

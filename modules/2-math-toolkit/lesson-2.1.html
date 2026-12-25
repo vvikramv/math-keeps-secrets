@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>2.1 Clock math · The Math That Keeps Secrets</title>
+  <link rel="stylesheet" href="../../assets/vendor/katex/katex.min.css">
+  <link rel="stylesheet" href="../../assets/css/style.css">
+</head>
+<body data-root="../../" data-lesson="2.1">
+
+<header class="site-header">
+  <div class="inner">
+    <a class="brand" href="../../index.html">The Math That Keeps Secrets</a>
+    <span class="crumb">Module 2 · The math toolkit</span>
+  </div>
+</header>
+
+<main>
+  <p class="eyebrow">Lesson 2.1</p>
+  <h1>Clock math</h1>
+  <p class="lede">Cryptography doesn't run on ordinary arithmetic. It runs on arithmetic that wraps around, like the hours on a clock. This lesson builds that arithmetic and shows the property that makes it useful for keeping secrets.</p>
+
+  <aside class="callout objectives">
+    <span class="callout-title">By the end of this lesson you can</span>
+    <ul>
+      <li>compute \(a \bmod n\), including when \(a\) is negative;</li>
+      <li>read and write congruences such as \(38 \equiv 14 \pmod{24}\);</li>
+      <li>reduce as you go, finding things like the last digit of \(7^{100}\) without computing \(7^{100}\);</li>
+      <li>explain why \(g^x \bmod p\) is far harder to undo than \(g^x\).</li>
+    </ul>
+  </aside>
+
+  <h2>Arithmetic that wraps around</h2>
+  <p>It is 21:00, and a large download will finish in 100 hours. What will the clock show?</p>
+  <p>You don't need to know the date. A 24-hour clock repeats every 24 hours, so only the remainder after dividing by 24 matters:</p>
+  \[ 21 + 100 = 121 = 5 \cdot 24 + 1, \]
+  <p>so the clock will show 01:00. The five full days disappear. Days of the week work the same way with 7 in place of 24: whatever day it is, 30 days from now is 2 days further along in the week, because \(30 = 4 \cdot 7 + 2\).</p>
+  <p>This "keep only the remainder" arithmetic is called <strong>modular arithmetic</strong>, and the number you divide by is the <strong>modulus</strong>.</p>
+
+  <aside class="callout definition">
+    <span class="callout-title">Definition</span>
+    <p>Let \(n \ge 2\) be an integer. For any integer \(a\), \(a \bmod n\) is the unique integer \(r\) with</p>
+    \[ a = qn + r \quad \text{for some integer } q, \qquad 0 \le r \lt n. \]
+    <p>In words: \(r\) is the remainder when \(a\) is divided by \(n\), and it is always between \(0\) and \(n-1\).</p>
+  </aside>
+
+  <p>For example, \(17 \bmod 5 = 2\) because \(17 = 3 \cdot 5 + 2\); \(24 \bmod 6 = 0\); and \(3 \bmod 10 = 3\).</p>
+
+  <h3>Negative numbers</h3>
+  <p>The definition requires \(0 \le r \lt n\), and that settles negative inputs too. Take \(-3 \bmod 7\). We need \(-3 = q \cdot 7 + r\) with \(r\) between 0 and 6, so \(q = -1\) and \(r = 4\):</p>
+  \[ -3 = (-1)\cdot 7 + 4, \qquad\text{so}\qquad -3 \bmod 7 = 4. \]
+  <p>On the calendar: number the days Sunday = 0, Monday = 1, …, Saturday = 6. Three days before Sunday is Thursday, day 4. A quick method is to add multiples of \(n\) until the result lands in range: \(-3 + 7 = 4\).</p>
+
+  <aside class="callout simplification">
+    <span class="callout-title">A note on calculators</span>
+    <p>Many calculators and programming languages report \(-3 \bmod 7\) as \(-3\), keeping the sign of the input. In this course \(a \bmod n\) always means the remainder between \(0\) and \(n-1\), which is the convention mathematicians and cryptographers use.</p>
+  </aside>
+
+  <h2>Congruence: "the same, as far as the clock is concerned"</h2>
+  <p>38 hours after midnight and 14 hours after midnight both show 14:00. We say 38 and 14 are <strong>congruent modulo 24</strong> and write</p>
+  \[ 38 \equiv 14 \pmod{24}. \]
+
+  <aside class="callout definition">
+    <span class="callout-title">Definition</span>
+    <p>\(a \equiv b \pmod{n}\) means \(a\) and \(b\) leave the same remainder when divided by \(n\). Equivalently, \(n\) divides \(a - b\).</p>
+  </aside>
+
+  <p>Check the example both ways: \(38 \bmod 24 = 14 = 14 \bmod 24\), and \(38 - 14 = 24\) is divisible by 24.</p>
+  <p>Note the two uses of "mod". In \(17 \bmod 5 = 2\), mod is an <em>operation</em> that produces a number. In \(17 \equiv 2 \pmod 5\), it is a <em>statement</em> that two numbers are interchangeable when working modulo 5. That interchangeability is the whole point, as the next section shows.</p>
+
+  <details class="proof">
+    <summary>Show me the proof: the two definitions agree</summary>
+    <div class="proof-body">
+      <p><strong>Same remainder ⇒ \(n\) divides \(a-b\).</strong> If \(a = q_1 n + r\) and \(b = q_2 n + r\), then \(a - b = (q_1 - q_2)\,n\), a multiple of \(n\).</p>
+      <p><strong>\(n\) divides \(a-b\) ⇒ same remainder.</strong> Write \(a = q_1 n + r_1\) and \(b = q_2 n + r_2\) with \(0 \le r_1, r_2 \lt n\). Then</p>
+      \[ a - b = (q_1 - q_2)\,n + (r_1 - r_2). \]
+      <p>Since \(n\) divides \(a - b\) and divides \((q_1-q_2)n\), it must divide \(r_1 - r_2\). But both remainders lie in \([0, n)\), so \(-n \lt r_1 - r_2 \lt n\). The only multiple of \(n\) strictly between \(-n\) and \(n\) is \(0\), so \(r_1 = r_2\). <span class="qed">∎</span></p>
+    </div>
+  </details>
+
+  <h2>Reduce as you go</h2>
+  <p>Here is the property that makes modular arithmetic practical: <strong>you can replace any number by its remainder at any point in a calculation</strong>, and the final remainder doesn't change.</p>
+
+  <aside class="callout definition">
+    <span class="callout-title">Rules of modular arithmetic</span>
+    <p>If \(a \equiv a' \pmod n\) and \(b \equiv b' \pmod n\), then</p>
+    \[ a + b \equiv a' + b', \qquad a \cdot b \equiv a' \cdot b', \qquad a^k \equiv (a')^k \pmod n \]
+    <p>for every whole number \(k \ge 1\).</p>
+  </aside>
+
+  <p><strong>Example: a last digit.</strong> The last digit of a number is its remainder mod 10. To find the last digit of \(1234 \times 5678\), reduce each factor first: \(4 \times 8 = 32\), so the last digit is 2. (The full product is 7,006,652.)</p>
+
+  <p><strong>Example: a huge power.</strong> What is the last digit of \(7^{100}\)? That number has 85 digits, but we never need it. Multiply by 7 and reduce mod 10 at every step:</p>
+
+  <table>
+    <thead><tr><th>\(k\)</th><th class="num">1</th><th class="num">2</th><th class="num">3</th><th class="num">4</th><th class="num">5</th><th class="num">6</th><th class="num">7</th><th class="num">8</th></tr></thead>
+    <tbody><tr><td>\(7^k \bmod 10\)</td><td class="num">7</td><td class="num">9</td><td class="num">3</td><td class="num">1</td><td class="num">7</td><td class="num">9</td><td class="num">3</td><td class="num">1</td></tr></tbody>
+  </table>
+
+  <p>Because \(7^4 \equiv 1\), the pattern repeats every 4 steps. Since \(100 = 4 \cdot 25\),</p>
+  \[ 7^{100} = \left(7^4\right)^{25} \equiv 1^{25} = 1 \pmod{10}. \]
+  <p>The last digit is 1. The numbers in the calculation never exceeded \(9 \times 7 = 63\). Cryptographic software uses the same idea to work with exponents that are hundreds of digits long: everything stays the size of the modulus. Lesson 2.4 shows how to do it in very few steps.</p>
+
+  <details class="proof">
+    <summary>Show me the proof: why reducing as you go is allowed</summary>
+    <div class="proof-body">
+      <p>Since \(a \equiv a'\) and \(b \equiv b'\), we can write \(a = a' + sn\) and \(b = b' + tn\) for some integers \(s, t\).</p>
+      <p><strong>Sum:</strong> \(a + b = (a' + b') + (s + t)n\), so \(a + b \equiv a' + b'\).</p>
+      <p><strong>Product:</strong></p>
+      \[ ab = (a' + sn)(b' + tn) = a'b' + \big(a't + b's + stn\big)\,n, \]
+      <p>so \(ab \equiv a'b'\).</p>
+      <p><strong>Powers:</strong> \(a^k\) is \(a\) multiplied by itself \(k\) times. Apply the product rule \(k-1\) times (formally, by induction on \(k\)). <span class="qed">∎</span></p>
+    </div>
+  </details>
+
+  <h2>Exploring the clock</h2>
+  <p>The tool below draws modular arithmetic on a clock with \(n\) positions, labelled \(0\) to \(n-1\). Choose an operation, then step through it. Each arrow is one step. The sequence stops when it returns to a number it has already visited, because from then on it repeats forever.</p>
+
+  <figure class="widget">
+    <div class="mod-clock" data-n="12" data-a="5" data-mode="add"></div>
+    <figcaption><strong>Figure 2.1</strong> · The modular clock. "Repeatedly add \(a\)" starts at 0; "repeatedly multiply by \(a\)" starts at 1 and lists the powers \(a, a^2, a^3, \dots\) mod \(n\).</figcaption>
+  </figure>
+
+  <p>Try these and note what you see:</p>
+  <ol>
+    <li><strong>\(n = 12\), add \(a = 5\).</strong> Every position is visited before the cycle closes. Now change to \(a = 4\): only 0, 4 and 8. Adding 4 can never land on the other positions, because 4 and 12 share a factor. Lesson 2.2 makes this precise.</li>
+    <li><strong>\(n = 7\), multiply by \(a = 3\).</strong> The powers of 3 run through 3, 2, 6, 4, 5, 1, which is all six non-zero positions, in a scrambled order. Now try \(a = 2\): only 2, 4, 1.</li>
+    <li><strong>\(n = 12\), multiply by \(a = 5\).</strong> The cycle closes after only two steps, because \(5^2 = 25 \equiv 1 \pmod{12}\).</li>
+  </ol>
+  <p>When the powers of \(a\) visit <em>every</em> non-zero position, \(a\) is called a <strong>generator</strong> modulo \(n\). So 3 is a generator mod 7 and 2 is not. Generators are exactly what the key-exchange method in Lesson 3.1 needs.</p>
+
+  <h2>Why cryptographers care: smooth versus scrambled</h2>
+  <p>Think about \(f(x) = 3^x\) as a function of a real variable. From calculus you know it is continuous and strictly increasing (its derivative \(3^x \ln 3\) is always positive). Two consequences follow:</p>
+  <ul>
+    <li>It has an inverse, \(x = \log_3 y\), so given \(y\) you can recover \(x\).</li>
+    <li>Even without a logarithm button you could find \(x\) quickly by bisection: guess, see whether \(3^{\text{guess}}\) is too big or too small, and halve the interval. That works <em>because the function preserves order</em>.</li>
+  </ul>
+  <p>Now reduce mod 17. Here are the powers of 3:</p>
+
+  <table>
+    <thead><tr><th>\(x\)</th><th class="num">0</th><th class="num">1</th><th class="num">2</th><th class="num">3</th><th class="num">4</th><th class="num">5</th><th class="num">6</th><th class="num">7</th><th class="num">8</th><th class="num">9</th><th class="num">10</th><th class="num">11</th><th class="num">12</th><th class="num">13</th><th class="num">14</th><th class="num">15</th></tr></thead>
+    <tbody><tr><td>\(3^x \bmod 17\)</td><td class="num">1</td><td class="num">3</td><td class="num">9</td><td class="num">10</td><td class="num">13</td><td class="num">5</td><td class="num">15</td><td class="num">11</td><td class="num">16</td><td class="num">14</td><td class="num">8</td><td class="num">7</td><td class="num">4</td><td class="num">12</td><td class="num">2</td><td class="num">6</td></tr></tbody>
+  </table>
+
+  <p>The outputs are a scrambled list of 1 through 16. Being told that \(3^x \equiv 13 \pmod{17}\) gives no hint whether \(x\) is large or small: there is no "too high" or "too low". Bisection is useless, and so, as far as anyone knows, is every other shortcut.</p>
+
+  <figure class="widget">
+    <div class="smooth-vs-scrambled"></div>
+    <figcaption><strong>Figure 2.2</strong> · Left: \(y = g^x\) over the real numbers is smooth and increasing, so \(x\) can be read back from \(y\). Right: \(y = g^x \bmod p\) for whole numbers \(x\). Hover over a point to see its value.</figcaption>
+  </figure>
+
+  <p>Going forward is easy: by reducing as you go, \(3^x \bmod p\) can be computed quickly even when \(p\) and \(x\) have hundreds of digits. Going backward, from \(y\) to \(x\), is called the <strong>discrete logarithm problem</strong>, and when \(p\) is large enough it is believed to be infeasible. This is the problem that protects the key exchange in Lesson 3.1.</p>
+
+  <aside class="callout simplification">
+    <span class="callout-title">Simplification</span>
+    <p>"Hard" is being used informally. With \(p = 17\) you can undo \(3^x\) by checking all 16 possibilities. The difficulty only appears when \(p\) has hundreds of digits, so that there are more possibilities than could ever be checked. Even then, the hardness is a well-tested belief, not a proven theorem. Lesson 2.6 makes "easy" and "hard" precise.</p>
+  </aside>
+
+  <aside class="callout sidebar">
+    <span class="callout-title">You've used this before</span>
+    <p>Clocks (mod 12 or 24), days of the week (mod 7), the last digit of a number (mod 10), and the check digits on ISBNs (mod 11) and credit card numbers (a mod 10 check) are all modular arithmetic.</p>
+  </aside>
+
+  <aside class="callout math-link">
+    <span class="callout-title">Math Link</span>
+    <p>Modular arithmetic keeps every number smaller than the modulus, so computing \(g^x \bmod p\) is fast however large \(x\) is. But it destroys order: the output no longer grows with the input, so there's no way to home in on \(x\) from the answer. <strong>Easy forwards, infeasible backwards</strong> is a <em>one-way function</em>, like the hash functions of Lesson 1.4, but this time built from arithmetic you can do by hand. Nearly everything that follows is built on functions like it.</p>
+  </aside>
+
+
+  <section class="quiz" data-quiz-id="2.1" aria-labelledby="quiz-heading">
+    <h2 id="quiz-heading">Check your understanding</h2>
+    <p>Your first answer to each question is the one that counts. Each answer shows an explanation, so read it even when you're right.</p>
+    <script type="application/json" class="quiz-data">
+[
+  {
+    "id": "q1", "type": "numeric",
+    "prompt": "It is 09:00 on a 24-hour clock. What hour will the clock show 250 hours from now? (Enter a number from 0 to 23.)",
+    "correct": 19,
+    "explanation": "\\(9 + 250 = 259 = 10 \\cdot 24 + 19\\), so \\(259 \\bmod 24 = 19\\). The clock shows 19:00."
+  },
+  {
+    "id": "q2", "type": "numeric",
+    "prompt": "Compute \\(83 \\bmod 9\\).",
+    "correct": 2,
+    "explanation": "\\(83 = 9 \\cdot 9 + 2\\), and \\(0 \\le 2 \\lt 9\\), so the remainder is 2."
+  },
+  {
+    "id": "q3", "type": "numeric",
+    "prompt": "Compute \\(-17 \\bmod 5\\).",
+    "correct": 3,
+    "explanation": "The remainder must be between 0 and 4. \\(-17 = (-4)\\cdot 5 + 3\\), so the answer is 3. Alternatively, add 5 until you land in range: \\(-17 + 20 = 3\\). (A calculator that keeps the sign would say \\(-2\\), which is not in range.)"
+  },
+  {
+    "id": "q4", "type": "mc",
+    "prompt": "For which modulus \\(n\\) is \\(41 \\equiv 17 \\pmod{n}\\) true?",
+    "choices": ["\\(n = 5\\)", "\\(n = 6\\)", "\\(n = 7\\)", "\\(n = 9\\)"],
+    "correct": 1,
+    "explanation": "\\(41 \\equiv 17 \\pmod n\\) means \\(n\\) divides \\(41 - 17 = 24\\). Of the options, only 6 divides 24. Check: \\(41 \\bmod 6 = 5\\) and \\(17 \\bmod 6 = 5\\)."
+  },
+  {
+    "id": "q5", "type": "numeric",
+    "prompt": "What is the last digit of \\(3^{2026}\\)?",
+    "correct": 9,
+    "explanation": "Work mod 10. The powers of 3 end in 3, 9, 7, 1, then repeat, because \\(3^4 = 81 \\equiv 1\\). Since \\(2026 = 4 \\cdot 506 + 2\\), \\(3^{2026} = (3^4)^{506} \\cdot 3^2 \\equiv 1 \\cdot 9 = 9 \\pmod{10}\\)."
+  },
+  {
+    "id": "q6", "type": "numeric",
+    "prompt": "Find the whole number \\(x\\) with \\(0 \\le x \\le 15\\) such that \\(3^x \\equiv 13 \\pmod{17}\\). Try it without looking at the table in the lesson.",
+    "correct": 4,
+    "explanation": "\\(3^1 = 3,\\ 3^2 = 9,\\ 3^3 = 27 \\equiv 10,\\ 3^4 \\equiv 10 \\cdot 3 = 30 \\equiv 13\\). So \\(x = 4\\). There was no shortcut: you had to step through the powers until 13 appeared. With a modulus hundreds of digits long, that search would take longer than the age of the universe. That is the discrete logarithm problem."
+  },
+  {
+    "id": "q7", "type": "mc",
+    "prompt": "On a clock with \\(n = 12\\) positions, you start at 0 and repeatedly add \\(a\\). For which \\(a\\) do you visit all 12 positions before returning to 0?",
+    "choices": ["\\(a = 3\\)", "\\(a = 4\\)", "\\(a = 5\\)", "\\(a = 6\\)"],
+    "correct": 2,
+    "explanation": "With \\(a = 5\\) you visit 0, 5, 10, 3, 8, 1, 6, 11, 4, 9, 2, 7, which is all 12. Each of the other choices shares a factor with 12, so it gets trapped on a smaller cycle, e.g. \\(a = 3\\) only reaches 0, 3, 6, 9. Lesson 2.2 explains why sharing a factor is what matters."
+  },
+  {
+    "id": "q8", "type": "mc",
+    "prompt": "Why can \\(x\\) be recovered quickly from \\(y = 3^x\\) in ordinary arithmetic, but apparently not from \\(y = 3^x \\bmod p\\) when \\(p\\) is a very large prime?",
+    "choices": [
+      "Because \\(3^x \\bmod p\\) takes much longer to compute than \\(3^x\\).",
+      "Because \\(3^x\\) is increasing, so each guess tells you whether to go higher or lower; reducing mod \\(p\\) destroys that order.",
+      "Because reducing mod \\(p\\) produces fractions, which are hard to invert.",
+      "Because the answer is encrypted with a secret key."
+    ],
+    "correct": 1,
+    "explanation": "Computing \\(3^x \\bmod p\\) is actually <em>easier</em> than computing \\(3^x\\), since the numbers stay small. What changes is that the output no longer tracks the size of the input, so methods like bisection or taking a logarithm stop working. No key is involved: the difficulty comes from the math itself."
+  }
+]
+    </script>
+  </section>
+
+  <nav class="lesson-footer" id="lesson-footer" aria-label="Lesson navigation"></nav>
+</main>
+
+<script src="../../assets/vendor/katex/katex.min.js"></script>
+<script src="../../assets/vendor/katex/auto-render.min.js"></script>
+<script src="../../assets/js/lib/numtheory.js"></script>
+<script src="../../assets/js/core.js"></script>
+<script src="../../assets/js/widgets/mod-clock.js"></script>
+<script src="../../assets/js/widgets/smooth-vs-scrambled.js"></script>
+</body>
+</html>

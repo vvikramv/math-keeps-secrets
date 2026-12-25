@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>6.1 The map · The Math That Keeps Secrets</title>
+  <link rel="stylesheet" href="../../assets/vendor/katex/katex.min.css">
+  <link rel="stylesheet" href="../../assets/css/style.css">
+</head>
+<body data-root="../../" data-lesson="6.1">
+
+<header class="site-header">
+  <div class="inner">
+    <a class="brand" href="../../index.html">The Math That Keeps Secrets</a>
+    <span class="crumb">Module 6 · The big picture</span>
+  </div>
+</header>
+
+<main>
+  <p class="eyebrow">Lesson 6.1</p>
+  <h1>The map</h1>
+  <p class="lede">You've followed one question, what happens when you type <code>https://</code>, from clock arithmetic to the post-quantum standards. This lesson puts every tool on one map, and shows that they're all the same idea wearing different mathematics.</p>
+
+  <aside class="callout objectives">
+    <span class="callout-title">By the end of this lesson you can</span>
+    <ul>
+      <li>for any tool in the course, name its job, its mathematics, its hard problem and its quantum status;</li>
+      <li>describe each tool as an easy direction, a hard direction and a secret that makes the hard direction easy. <strong>This is the most important objective.</strong></li>
+      <li>say what in cryptography is proved and what is believed, and why the belief is reasonable.</li>
+    </ul>
+  </aside>
+
+  <h2>Every tool on one page</h2>
+  <p>Figure 6.1 lists every tool the course has covered. Filter by job or by quantum status, and click any row to see the pattern behind it.</p>
+
+  <figure class="widget">
+    <div class="course-map-table"></div>
+    <figcaption><strong>Figure 6.1</strong> · The course map. Each row is a tool; the lesson numbers link back to where it was explained. Try "Broken by a quantum computer", then "Safe or believed safe", and compare the hard problems in the two lists.</figcaption>
+  </figure>
+
+  <h2>One idea, many forms</h2>
+  <p>Click a few rows and the same three parts keep appearing:</p>
+  <ol>
+    <li><strong>An easy direction.</strong> Something anyone can compute quickly: \(g^a \bmod p\), \(aG\), \(m^e \bmod n\), a hash, an AES encryption, \(a \cdot s + e\).</li>
+    <li><strong>A hard direction.</strong> Undoing it, which as far as anyone knows takes exponential time: a discrete logarithm, factoring, a key search, a preimage, Learning With Errors.</li>
+    <li><strong>A secret that makes the hard direction easy</strong>, for whoever holds it: the exponent \(a\), the factors \(p\) and \(q\), the AES key, the lattice secret \(s\). Hash functions are the exception: they have no secret at all, and nobody can run them backwards.</li>
+  </ol>
+  <p>That's the idea this course has been building towards since Lesson 2.1, and the Math Link at the end of this lesson states it in one sentence.</p>
+
+  <h2>Proved and believed</h2>
+  <p>Only one row of the map is <em>proved</em> secure: the one-time pad, which nobody uses because its key is as long as the message. Every other lock rests on a belief that some problem is hard: that nobody will find a fast way to factor, to take discrete logarithms, to search AES keys or to solve Learning With Errors.</p>
+  <p>Why trust a belief? Because of how it was earned. The methods are public (Kerckhoffs's principle, Lesson 0.1); the world's best mathematicians and cryptanalysts have attacked them for decades, some for centuries; and when weaknesses appear, as they did for MD5, SHA-1, SIKE and Rainbow, they're found in public and the tools are replaced. The quantum threat is the same process at a larger scale: a known future attack, met by new mathematics years ahead of time.</p>
+
+  <h2>The arc of the course</h2>
+  <table>
+    <thead><tr><th>Module</th><th>The question</th><th>The answer</th></tr></thead>
+    <tbody>
+      <tr><td>0</td><td>Why can't you just hide the method?</td><td>Methods leak and patterns survive; security must rest on a key.</td></tr>
+      <tr><td>1</td><td>What does cryptography protect?</td><td>Confidentiality, integrity and authentication, at rest and in transit.</td></tr>
+      <tr><td>2</td><td>What mathematics is fast one way and slow the other?</td><td>Modular arithmetic: fast powers, slow logarithms and factoring.</td></tr>
+      <tr><td>3</td><td>How does HTTPS actually work?</td><td>Key exchange, signatures, a symmetric cipher and MACs, each on a hard problem.</td></tr>
+      <tr><td>4</td><td>What would a quantum computer break?</td><td>The public-key half, because its problems hide periods.</td></tr>
+      <tr><td>5</td><td>What replaces it?</td><td>Lattices and hashes, with no period to find, deployed as hybrids.</td></tr>
+    </tbody>
+  </table>
+  <p>Lesson 6.2 lets you build the whole handshake yourself, with your own numbers. Lesson 6.3 points to where the mathematics goes next.</p>
+
+  <aside class="callout math-link">
+    <span class="callout-title">Math Link: the whole course in one sentence</span>
+    <p><strong>Every lock on the internet is a mathematical problem that is easy to compute in one direction and infeasible to reverse without a secret.</strong> Module 2 supplied the arithmetic that makes the easy direction fast. Module 3 showed the handshake combining four such locks. Module 4 showed that the cycles behind three of them can be found by a quantum computer, and Module 5 replaced them with problems that have no cycle to find.</p>
+  </aside>
+
+  <section class="quiz" data-quiz-id="6.1" aria-labelledby="quiz-heading">
+    <h2 id="quiz-heading">Check your understanding</h2>
+    <p>Your first answer to each question is the one that counts. Each answer shows an explanation, so read it even when you're right.</p>
+    <script type="application/json" class="quiz-data">
+[
+  {
+    "id": "q1", "type": "mc",
+    "prompt": "Which hard problem protects RSA signatures?",
+    "choices": ["The discrete logarithm", "Factoring", "Learning With Errors", "Finding hash collisions"],
+    "correct": 1,
+    "explanation": "The private exponent \\(d\\) can only be computed from \\(\\varphi(n)\\), which requires the factors of \\(n\\) (Lesson 3.3)."
+  },
+  {
+    "id": "q2", "type": "mc",
+    "prompt": "For Diffie–Hellman, which of these is the \"secret that makes the hard direction easy\"?",
+    "choices": ["The prime \\(p\\)", "The generator \\(g\\)", "Your secret exponent \\(a\\)", "The public value \\(g^a\\)"],
+    "correct": 2,
+    "explanation": "\\(p\\), \\(g\\) and \\(g^a\\) are public. Knowing \\(a\\) lets you compute the shared secret \\(B^a\\); without it, you'd need a discrete logarithm."
+  },
+  {
+    "id": "q3", "type": "numeric",
+    "prompt": "In Figure 6.1, how many tools are marked \"Broken by Shor\"?",
+    "correct": 4,
+    "explanation": "Diffie–Hellman, elliptic curves, RSA and certificates (which today rely on RSA or elliptic-curve signatures). All four are public-key tools whose problems hide periods."
+  },
+  {
+    "id": "q4", "type": "mc",
+    "prompt": "Which tool in the map is the exception to \"there is a secret that makes the hard direction easy\"?",
+    "choices": ["AES", "SHA-256", "ML-KEM", "RSA"],
+    "correct": 1,
+    "explanation": "A hash function has no key and no trapdoor: nobody, not even its designers, can run it backwards. HMAC adds a key to get a MAC."
+  },
+  {
+    "id": "q5", "type": "mc",
+    "prompt": "Which statement about the security of the tools in this course is accurate?",
+    "choices": ["All of them are proved secure", "None of them can be trusted", "Only the one-time pad is proved secure; the rest rest on problems that decades of public attack have failed to solve", "They are secure because their methods are secret"],
+    "correct": 2,
+    "explanation": "Cryptography runs on well-tested assumptions. Public methods (Kerckhoffs) and public attack are what make those assumptions trustworthy."
+  },
+  {
+    "id": "q6", "type": "mc",
+    "prompt": "What do the problems broken by a quantum computer have in common?",
+    "choices": ["They all use large numbers", "They all hide a period that a Fourier transform can find", "They all use hash functions", "They were all invented before 1980"],
+    "correct": 1,
+    "explanation": "Factoring and both discrete logarithms reduce to period finding (Lessons 4.2 and 5.1). Lattices and hashes show no such structure."
+  }
+]
+    </script>
+  </section>
+
+  <nav class="lesson-footer" id="lesson-footer" aria-label="Lesson navigation"></nav>
+</main>
+
+<script src="../../assets/vendor/katex/katex.min.js"></script>
+<script src="../../assets/vendor/katex/auto-render.min.js"></script>
+<script src="../../assets/js/core.js"></script>
+<script src="../../assets/js/widgets/map.js"></script>
+</body>
+</html>

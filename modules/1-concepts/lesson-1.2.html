@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>1.2 Data at rest and in transit · The Math That Keeps Secrets</title>
+  <link rel="stylesheet" href="../../assets/vendor/katex/katex.min.css">
+  <link rel="stylesheet" href="../../assets/css/style.css">
+</head>
+<body data-root="../../" data-lesson="1.2">
+
+<header class="site-header">
+  <div class="inner">
+    <a class="brand" href="../../index.html">The Math That Keeps Secrets</a>
+    <span class="crumb">Module 1 · What is cryptography for?</span>
+  </div>
+</header>
+
+<main>
+  <p class="eyebrow">Lesson 1.2</p>
+  <h1>Data at rest and in transit</h1>
+  <p class="lede">Data needs protecting in two situations: while it sits on a device, and while it travels across a network. The same encryption serves both, but the hard part is different in each: where the key comes from.</p>
+
+  <aside class="callout objectives">
+    <span class="callout-title">By the end of this lesson you can</span>
+    <ul>
+      <li>distinguish data at rest from data in transit, with examples;</li>
+      <li>count the possibilities for a passcode and estimate how long guessing would take;</li>
+      <li>explain why phones tie encryption to hardware;</li>
+      <li>say what HTTPS hides from an eavesdropper and what it doesn't, and how end-to-end encryption differs.</li>
+    </ul>
+  </aside>
+
+  <h2>Data at rest: the lost phone</h2>
+  <p>You leave your phone in a ride-share. Whoever finds it has the device in their hands, and they can take it apart and copy the raw contents of its storage chip. Your photos, messages and saved passwords are <strong>data at rest</strong>: data stored on a device, not currently moving anywhere.</p>
+  <p>Modern phones encrypt everything in storage automatically. Without the key, the copied storage is unreadable ciphertext. The key is unlocked by your passcode, so the question becomes: how hard is it to guess the passcode?</p>
+
+  <h3>Counting passcodes</h3>
+  <p>A passcode of length \(L\), where each position can be any of \(s\) symbols, has</p>
+  \[ s \times s \times \cdots \times s = s^L \]
+  <p>possibilities, because each position is chosen independently. A 4-digit PIN has \(10^4 = 10{,}000\) possibilities. A 6-digit passcode has \(10^6\), a million. Eight characters chosen from upper and lowercase letters and digits give \(62^8 \approx 2.2 \times 10^{14}\).</p>
+  <p>Exponential growth is on the defender's side: every extra character <em>multiplies</em> the work by \(s\). But how much work that is in real time depends on how fast an attacker can guess.</p>
+
+  <figure class="widget">
+    <div class="passcode-calc"></div>
+    <figcaption><strong>Figure 1.1</strong> · Passcode search space. The guessing speeds are rough orders of magnitude, not measurements of any particular device.</figcaption>
+  </figure>
+
+  <p>Try a 6-digit passcode at each speed. Guessing on the phone, a million possibilities takes about a day. Copied to a cluster of fast computers, it would take a fraction of a millisecond. The speed of guessing matters as much as the number of possibilities.</p>
+
+  <h3>Why the phone's hardware matters</h3>
+  <p>This is why phones don't derive the storage key from your passcode alone. They combine it with a secret key built into a security chip inside the phone, a key that is designed never to leave the chip. Two consequences follow:</p>
+  <ul>
+    <li>Copying the storage off the phone is useless, because the chip's secret is needed too. The attacker must guess <em>on the phone itself</em>.</li>
+    <li>The chip controls how fast guesses happen. It makes each attempt deliberately slow, adds growing delays after wrong guesses, and can erase the keys after too many failures.</li>
+  </ul>
+  <p>That's how a short passcode can protect a phone: hardware forces the attacker into the slowest row of the calculator.</p>
+
+  <aside class="callout simplification">
+    <span class="callout-title">Simplification</span>
+    <p>Real phones use a layered system of keys, not a single one, and the details differ between manufacturers. The principle is the same everywhere: the storage key depends on both something you know (the passcode) and something the device has (a hardware secret).</p>
+  </aside>
+
+  <h2>Data in transit: the airport Wi-Fi</h2>
+  <p>Now the opposite situation. Your data is moving: you're logging into a college application portal from airport Wi-Fi. This is <strong>data in transit</strong>. Your request doesn't travel straight to the portal. It passes through the Wi-Fi router, then your internet provider, then several other networks, and only then reaches the portal's server. Anyone operating any of those can, in principle, copy everything that passes through.</p>
+
+  <figure class="diagram" role="img" aria-label="Three rows comparing who can read your data along the path from you, through Wi-Fi, your internet provider and the internet, to an app's server and on to a friend. Without encryption everyone can read it. With HTTPS only you, the server and the friend can read it. With end-to-end encryption only you and the friend can.">
+    <svg viewBox="0 0 640 270">
+      <g font-size="12" text-anchor="middle">
+        <text x="55" y="18" font-weight="700">You</text>
+        <text x="161" y="18">Wi-Fi</text>
+        <text x="267" y="18">Internet</text>
+        <text x="267" y="32" class="muted" font-size="11">provider</text>
+        <text x="373" y="18">Other</text>
+        <text x="373" y="32" class="muted" font-size="11">networks</text>
+        <text x="479" y="18">App's server</text>
+        <text x="585" y="18" font-weight="700">Friend</text>
+      </g>
+      <!-- Row 1: no encryption -->
+      <text x="8" y="62" font-size="12" font-weight="700">No encryption (plain HTTP)</text>
+      <line x1="55" y1="82" x2="585" y2="82" stroke="var(--bad)" stroke-width="3" stroke-dasharray="6 5"/>
+      <g fill="var(--bad-soft)" stroke="var(--bad)" stroke-width="2">
+        <circle cx="55" cy="82" r="9"/><circle cx="161" cy="82" r="9"/><circle cx="267" cy="82" r="9"/><circle cx="373" cy="82" r="9"/><circle cx="479" cy="82" r="9"/><circle cx="585" cy="82" r="9"/>
+      </g>
+      <!-- Row 2: HTTPS (in transit) -->
+      <text x="8" y="140" font-size="12" font-weight="700">Encrypted in transit (HTTPS)</text>
+      <line x1="55" y1="160" x2="479" y2="160" stroke="var(--accent)" stroke-width="4"/>
+      <line x1="479" y1="160" x2="585" y2="160" stroke="var(--accent)" stroke-width="4"/>
+      <g fill="var(--surface)" stroke="var(--text-muted)" stroke-width="2">
+        <circle cx="161" cy="160" r="9"/><circle cx="267" cy="160" r="9"/><circle cx="373" cy="160" r="9"/>
+      </g>
+      <g fill="var(--bad-soft)" stroke="var(--bad)" stroke-width="2">
+        <circle cx="55" cy="160" r="9"/><circle cx="479" cy="160" r="9"/><circle cx="585" cy="160" r="9"/>
+      </g>
+      <!-- Row 3: end-to-end -->
+      <text x="8" y="218" font-size="12" font-weight="700">End-to-end encrypted</text>
+      <line x1="55" y1="238" x2="585" y2="238" stroke="var(--accent)" stroke-width="4"/>
+      <g fill="var(--surface)" stroke="var(--text-muted)" stroke-width="2">
+        <circle cx="161" cy="238" r="9"/><circle cx="267" cy="238" r="9"/><circle cx="373" cy="238" r="9"/><circle cx="479" cy="238" r="9"/>
+      </g>
+      <g fill="var(--bad-soft)" stroke="var(--bad)" stroke-width="2">
+        <circle cx="55" cy="238" r="9"/><circle cx="585" cy="238" r="9"/>
+      </g>
+    </svg>
+    <figcaption><strong>Figure 1.2</strong> · Who can read the content of a message you send to a friend through an app. Red circles can read it; grey circles see only ciphertext. Dashed red lines carry readable data; solid blue lines carry encrypted data. In the HTTPS row there are two separate encrypted connections, and the server decrypts in between.</figcaption>
+  </figure>
+
+  <h3>What HTTPS hides, and what it doesn't</h3>
+  <p>With HTTPS, everything between your device and the server is encrypted. The Wi-Fi operator and the networks in between can't read your password, the pages you view or what you type. But they can still see some <strong>metadata</strong>, information <em>about</em> the communication:</p>
+  <ul>
+    <li>which server you're connecting to: its address, and usually its domain name (such as the portal's website name);</li>
+    <li>when you connected and for how long;</li>
+    <li>roughly how much data went each way.</li>
+  </ul>
+  <p>So an eavesdropper on the airport Wi-Fi can tell that you visited the application portal, but not what you wrote there.</p>
+
+  <aside class="callout simplification">
+    <span class="callout-title">Simplification</span>
+    <p>Newer technologies, such as encrypted DNS and Encrypted Client Hello, can hide the domain name as well, but they aren't yet used everywhere. Addresses, timing and sizes remain visible regardless.</p>
+  </aside>
+
+  <h3>In transit versus end-to-end</h3>
+  <p>HTTPS protects data between <em>you and the server</em>. The server itself decrypts it. For a bank, that's the point: the bank needs to read your instructions. But for a messaging app, it means the company running the server can read your messages, and so can anyone who breaks into that server or compels the company to hand data over.</p>
+  <p><strong>End-to-end encryption</strong> closes that gap. Messages are encrypted on your device with a key that only your friend's device can use. The server passes along ciphertext it can't read, as in the third row of Figure 1.2. The same mathematics is used. What changes is <em>who holds the keys</em>.</p>
+
+  <h2>The real problem: where does the key come from?</h2>
+  <p>Compare the two situations:</p>
+  <ul>
+    <li><strong>At rest,</strong> the person encrypting and the person decrypting are the same: you. The key can come from something you know (the passcode) combined with something the device has (the hardware secret).</li>
+    <li><strong>In transit,</strong> you and the server have never met. There was no chance to agree on a secret key in advance, and every message you exchange to set one up passes through the very networks you don't trust.</li>
+  </ul>
+  <p>The second problem sounds impossible: two strangers agreeing on a shared secret while everyone listens. Solving it is the central achievement of modern cryptography. Lesson 1.3 introduces the idea, and Lesson 3.1 does the math.</p>
+
+  <aside class="callout math-link">
+    <span class="callout-title">Math Link</span>
+    <p>For data at rest, the key math is <strong>counting</strong>: \(s^L\) possibilities, multiplied by a time per guess that hardware keeps large. For data in transit, the math must answer a harder question: how can two parties who share no secret create one in public? Both situations use the same ciphers; what changes is how the key is obtained.</p>
+  </aside>
+
+  <section class="quiz" data-quiz-id="1.2" aria-labelledby="quiz-heading">
+    <h2 id="quiz-heading">Check your understanding</h2>
+    <p>Your first answer to each question is the one that counts.</p>
+    <script type="application/json" class="quiz-data">
+[
+  {
+    "id": "q1", "type": "numeric",
+    "prompt": "How many different 4-digit PINs are there (0000 to 9999)?",
+    "correct": 10000,
+    "explanation": "Each of the 4 positions can be any of 10 digits, independently: \\(10^4 = 10{,}000\\)."
+  },
+  {
+    "id": "q2", "type": "numeric",
+    "prompt": "How many times as many possibilities does a 6-digit passcode have as a 4-digit one?",
+    "correct": 100,
+    "explanation": "\\(10^6 / 10^4 = 10^2 = 100\\). Each extra digit multiplies the count by 10, and two extra digits multiply it by 100."
+  },
+  {
+    "id": "q3", "type": "mc",
+    "prompt": "Why do phones combine the passcode with a secret stored in a security chip, instead of deriving the storage key from the passcode alone?",
+    "choices": [
+      "So the attacker can't copy the storage and guess passcodes offline at high speed; every guess has to go through the chip, which keeps guessing slow and limited.",
+      "Because passcodes are too long to type quickly.",
+      "So that the phone can be unlocked without a passcode.",
+      "Because the chip makes the encryption algorithm secret."
+    ],
+    "correct": 0,
+    "explanation": "If the key depended only on the passcode, an attacker could copy the encrypted storage to fast computers and try all million 6-digit passcodes almost instantly. Tying the key to a secret that never leaves the chip forces every guess through the chip, which controls the speed. (The algorithm itself is public, as Kerckhoffs's principle recommends.)"
+  },
+  {
+    "id": "q4", "type": "mc",
+    "prompt": "You log into a website over HTTPS on public Wi-Fi. What can the Wi-Fi operator typically still learn?",
+    "choices": ["Your password", "The text of the pages you read", "Which website you connected to, when, and roughly how much data was exchanged", "Nothing at all"],
+    "correct": 2,
+    "explanation": "HTTPS encrypts content, including passwords and pages, but metadata such as the server's address, usually its domain name, timing and data volume remain visible."
+  },
+  {
+    "id": "q5", "type": "mc",
+    "prompt": "A messaging app uses HTTPS between each phone and its server but is <em>not</em> end-to-end encrypted. Who, besides you and your friend, can read your messages?",
+    "choices": ["The airport Wi-Fi operator", "Your internet provider", "The company that runs the app's server", "Nobody"],
+    "correct": 2,
+    "explanation": "HTTPS stops everyone <em>between</em> you and the server, but the server decrypts each message before passing it on. Only end-to-end encryption keeps the server out."
+  },
+  {
+    "id": "q6", "type": "mc",
+    "prompt": "Your photo library is backed up to a cloud service and stored on its servers. While it sits there, it is…",
+    "choices": ["data at rest", "data in transit", "neither", "metadata"],
+    "correct": 0,
+    "explanation": "Stored data is data at rest, whether it is on your phone or on someone else's server. It was data in transit only while it was being uploaded."
+  }
+]
+    </script>
+  </section>
+
+  <nav class="lesson-footer" id="lesson-footer" aria-label="Lesson navigation"></nav>
+</main>
+
+<script src="../../assets/vendor/katex/katex.min.js"></script>
+<script src="../../assets/vendor/katex/auto-render.min.js"></script>
+<script src="../../assets/js/core.js"></script>
+<script src="../../assets/js/widgets/passcode-calc.js"></script>
+</body>
+</html>

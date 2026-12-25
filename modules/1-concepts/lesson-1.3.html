@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>1.3 Symmetric and asymmetric encryption · The Math That Keeps Secrets</title>
+  <link rel="stylesheet" href="../../assets/vendor/katex/katex.min.css">
+  <link rel="stylesheet" href="../../assets/css/style.css">
+</head>
+<body data-root="../../" data-lesson="1.3">
+
+<header class="site-header">
+  <div class="inner">
+    <a class="brand" href="../../index.html">The Math That Keeps Secrets</a>
+    <span class="crumb">Module 1 · What is cryptography for?</span>
+  </div>
+</header>
+
+<main>
+  <p class="eyebrow">Lesson 1.3</p>
+  <h1>Symmetric and asymmetric encryption</h1>
+  <p class="lede">There are two fundamentally different kinds of encryption. The first is ancient and fast, but it assumes the two sides already share a secret. The second, invented in the 1970s, removes that assumption, and it needs a very special kind of mathematical function to do it.</p>
+
+  <aside class="callout objectives">
+    <span class="callout-title">By the end of this lesson you can</span>
+    <ul>
+      <li>describe symmetric encryption and the key distribution problem;</li>
+      <li>count the keys a group needs under each system, using \(\binom{n}{2}\);</li>
+      <li>describe public and private keys, and say which key is used to encrypt, decrypt, sign and verify;</li>
+      <li>explain what a trapdoor one-way function is and why HTTPS combines both kinds of encryption.</li>
+    </ul>
+  </aside>
+
+  <h2>Symmetric encryption: one shared key</h2>
+  <p>In <strong>symmetric</strong> encryption, the same key both encrypts and decrypts. Every cipher in Lesson 0.1 worked this way: whoever knew the shift or the substitution table could do both. Modern symmetric ciphers, above all AES (Lesson 3.4), are vastly stronger than those, but the shape is the same:</p>
+  \[ \text{ciphertext} = E_K(\text{plaintext}), \qquad \text{plaintext} = D_K(\text{ciphertext}), \]
+  <p>with one secret key \(K\) held by both sides. Symmetric ciphers are extremely fast; a phone can encrypt video as it streams. Their weakness is the assumption built into them: both sides must already have \(K\).</p>
+
+  <h2>The key distribution problem</h2>
+  <p>You and a close friend could meet in person and agree on a key. But you can't meet every website you use, and the bank's server can't meet its millions of customers. And sending the key over the network defeats the purpose, because anyone listening would copy it.</p>
+  <p>Scale makes it worse. If every pair of people in a group needs its own key (so that pairs can't read each other's messages), how many keys are needed? Each key corresponds to a choice of 2 people out of \(n\), so the number is</p>
+  \[ \binom{n}{2} = \frac{n(n-1)}{2}. \]
+
+  <details class="proof">
+    <summary>Show me the proof: why \(n(n-1)/2\)</summary>
+    <div class="proof-body">
+      <p>Each of the \(n\) people needs a key with each of the other \(n - 1\) people, which gives \(n(n-1)\). But that counts every key twice: the key shared by persons 1 and 2 is counted once from person 1's side and once from person 2's. Dividing by 2 corrects this. <span class="qed">∎</span></p>
+    </div>
+  </details>
+
+  <table>
+    <thead><tr><th>People \(n\)</th><th class="num">Shared keys \(n(n-1)/2\)</th><th class="num">Key pairs with public-key crypto</th></tr></thead>
+    <tbody>
+      <tr><td>10 (a study group)</td><td class="num">45</td><td class="num">10</td></tr>
+      <tr><td>1,000 (a high school)</td><td class="num">499,500</td><td class="num">1,000</td></tr>
+      <tr><td>5 billion (internet users, roughly)</td><td class="num">about \(1.25 \times 10^{19}\)</td><td class="num">5 billion</td></tr>
+    </tbody>
+  </table>
+  <p>The number of shared keys grows like \(n^2\), and every one of them would have to be delivered secretly. The last column shows the alternative.</p>
+
+  <h2>Asymmetric encryption: a key you can publish</h2>
+  <p>In 1976, Whitfield Diffie and Martin Hellman published a radical idea: give each person <em>two</em> keys, mathematically linked but different.</p>
+
+  <ul>
+    <li>A <strong>public key</strong>, which they publish for anyone to see.</li>
+    <li>A <strong>private key</strong>, which they never share.</li>
+  </ul>
+  <p>Anyone can encrypt a message with your public key, but only your private key can decrypt it. A physical analogy is an open padlock. You hand out copies of your open padlock freely. Anyone can put a message in a box and snap your padlock shut, but only you have the key that opens it. The person who locked the box can't open it again either.</p>
+  <p>This is called <strong>asymmetric</strong> or <strong>public-key</strong> cryptography. Each person needs just one key pair, so 5 billion people need 5 billion pairs, and none of the public keys has to be delivered secretly.</p>
+
+  <h3>Signatures: the same idea in reverse</h3>
+  <p>Key pairs also make <strong>digital signatures</strong> possible. You use your <em>private</em> key to produce a signature on a message, and anyone can use your <em>public</em> key to check it. Since only you have the private key, only you could have produced a valid signature. That provides authentication and non-repudiation, the two goals from Lesson 1.1 that a shared key couldn't give.</p>
+
+  <table>
+    <thead><tr><th>Task</th><th>Key used</th><th>Who can do it</th></tr></thead>
+    <tbody>
+      <tr><td>Encrypt a message to a server</td><td>The server's public key</td><td>Anyone</td></tr>
+      <tr><td>Decrypt a message sent to the server</td><td>The server's private key</td><td>Only the server</td></tr>
+      <tr><td>Sign a message as the server</td><td>The server's private key</td><td>Only the server</td></tr>
+      <tr><td>Verify the server's signature</td><td>The server's public key</td><td>Anyone</td></tr>
+    </tbody>
+  </table>
+
+  <h2>What the mathematics has to provide</h2>
+  <p>Asymmetric cryptography makes a strange demand. Encrypting with the public key has to be easy. Undoing it has to be infeasible for anyone who knows only the public key, even though the public key fully determines the process. Yet undoing it must be easy for whoever holds the private key.</p>
+  <aside class="callout definition">
+    <span class="callout-title">Trapdoor one-way function</span>
+    <p>A function \(f\) is <strong>one-way</strong> if computing \(f(x)\) is easy, but finding \(x\) from \(f(x)\) is infeasible. It is a <strong>trapdoor</strong> one-way function if, in addition, some secret piece of information (the trapdoor) makes finding \(x\) easy.</p>
+  </aside>
+  <p>Think of a function you can run forwards but not backwards, unless you know a secret shortcut. The public key describes \(f\), and the private key is the trapdoor.</p>
+  <p>Such functions are rare. They aren't designed by clever engineering; they come from deep facts in number theory. The best-known examples rely on two problems:</p>
+  <ul>
+    <li><strong>Factoring:</strong> multiplying two large primes is easy, but recovering them from the product appears to be infeasible. This is the basis of RSA (Lesson 3.3).</li>
+    <li><strong>Discrete logarithms:</strong> computing \(g^x \bmod p\) is easy, but recovering \(x\) appears to be infeasible. This is the basis of Diffie–Hellman key exchange (Lesson 3.1). Lesson 2.1 shows why.</li>
+  </ul>
+  <p>Module 2 builds the math needed to understand both.</p>
+
+  <h2>Using both: hybrid encryption</h2>
+  <p>If public-key cryptography solves key distribution, why keep symmetric ciphers? Speed. Public-key operations work with numbers hundreds of digits long and are hundreds to thousands of times slower than symmetric encryption. Encrypting a whole video stream with them would be impractical.</p>
+  <p>So real systems use both:</p>
+  <ol>
+    <li>Use <strong>asymmetric</strong> cryptography once, at the start, to agree on a fresh symmetric key in public and to check who's on the other end.</li>
+    <li>Use that <strong>symmetric</strong> key, with a fast cipher, for all the actual data.</li>
+  </ol>
+  <p>That two-step design is exactly what happens each time you open an HTTPS website. Module 3 follows it step by step.</p>
+
+  <aside class="callout math-link">
+    <span class="callout-title">Math Link</span>
+    <p>Symmetric encryption needs a shared secret; asymmetric encryption needs a <strong>trapdoor one-way function</strong>, a computation that is easy forwards, infeasible backwards, and easy backwards again with a secret. Counting shows why we need asymmetric cryptography (\(n(n-1)/2\) shared keys don't scale). Number theory is what makes it possible: almost every trapdoor in use today comes from primes and modular arithmetic.</p>
+  </aside>
+
+  <section class="quiz" data-quiz-id="1.3" aria-labelledby="quiz-heading">
+    <h2 id="quiz-heading">Check your understanding</h2>
+    <p>Your first answer to each question is the one that counts.</p>
+    <script type="application/json" class="quiz-data">
+[
+  {
+    "id": "q1", "type": "numeric",
+    "prompt": "A club of 20 people wants every pair of members to have its own shared symmetric key. How many keys are needed?",
+    "correct": 190,
+    "explanation": "\\(\\binom{20}{2} = \\dfrac{20 \\cdot 19}{2} = 190\\)."
+  },
+  {
+    "id": "q2", "type": "numeric",
+    "prompt": "The club grows to 40 people. How many shared keys are needed now?",
+    "correct": 780,
+    "explanation": "\\(\\dfrac{40 \\cdot 39}{2} = 780\\). Doubling the group roughly quadrupled the number of keys, because the count grows like \\(n^2\\). With public-key cryptography it would just double, from 20 key pairs to 40."
+  },
+  {
+    "id": "q3", "type": "mc",
+    "prompt": "You want to send a message that only a particular server can read. Which key do you encrypt it with?",
+    "choices": ["Your private key", "Your public key", "The server's public key", "The server's private key"],
+    "correct": 2,
+    "explanation": "Encrypt with the recipient's <em>public</em> key, which anyone can obtain. Only the matching private key, held by the server alone, can decrypt it. You never have the server's private key."
+  },
+  {
+    "id": "q4", "type": "mc",
+    "prompt": "A software company wants your laptop to be able to check that an update really came from them. What do they do?",
+    "choices": [
+      "Encrypt the update with your public key.",
+      "Sign the update with their private key; your laptop verifies it with their public key.",
+      "Sign the update with their public key; your laptop verifies it with their private key.",
+      "Send the update over a symmetric key shared with every customer."
+    ],
+    "correct": 1,
+    "explanation": "Signing uses the signer's private key, so only the company can produce the signature. Verifying uses their public key, so anyone can check it. A key shared with every customer would let any customer forge updates."
+  },
+  {
+    "id": "q5", "type": "mc",
+    "prompt": "Which best describes a trapdoor one-way function?",
+    "choices": [
+      "A function that can't be computed at all without a key.",
+      "A function that is easy to compute, infeasible to invert, but easy to invert with a secret piece of information.",
+      "A function that is easy to invert but hard to compute.",
+      "A function that is kept secret so attackers can't run it."
+    ],
+    "correct": 1,
+    "explanation": "Anyone can compute it forwards (using the public key). Reversing it is infeasible, except for the holder of the trapdoor (the private key). The function itself is public, as Kerckhoffs's principle requires."
+  },
+  {
+    "id": "q6", "type": "mc",
+    "prompt": "Why does HTTPS use asymmetric cryptography only at the start of a connection, then switch to a symmetric cipher?",
+    "choices": [
+      "Asymmetric cryptography is less secure, so it is used as little as possible.",
+      "Asymmetric cryptography solves the key-agreement problem but is far slower, so it sets up a shared key and the fast symmetric cipher does the bulk of the work.",
+      "Symmetric ciphers can't encrypt web pages.",
+      "Browsers don't support asymmetric cryptography after the first message."
+    ],
+    "correct": 1,
+    "explanation": "Each kind does what it is good at: asymmetric cryptography establishes a shared secret between strangers, and symmetric cryptography encrypts data quickly. This is hybrid encryption."
+  }
+]
+    </script>
+  </section>
+
+  <nav class="lesson-footer" id="lesson-footer" aria-label="Lesson navigation"></nav>
+</main>
+
+<script src="../../assets/vendor/katex/katex.min.js"></script>
+<script src="../../assets/vendor/katex/auto-render.min.js"></script>
+<script src="../../assets/js/core.js"></script>
+</body>
+</html>

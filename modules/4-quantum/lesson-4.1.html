@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>4.1 What a quantum computer changes · The Math That Keeps Secrets</title>
+  <link rel="stylesheet" href="../../assets/vendor/katex/katex.min.css">
+  <link rel="stylesheet" href="../../assets/css/style.css">
+</head>
+<body data-root="../../" data-lesson="4.1">
+
+<header class="site-header">
+  <div class="inner">
+    <a class="brand" href="../../index.html">The Math That Keeps Secrets</a>
+    <span class="crumb">Module 4 · The quantum threat</span>
+  </div>
+</header>
+
+<main>
+  <p class="eyebrow">Lesson 4.1</p>
+  <h1>What a quantum computer changes</h1>
+  <p class="lede">Lesson 3.6 ended with a warning: one algorithm, run on a large enough quantum computer, would break every public-key lock in the handshake. Before seeing how, you need an honest picture of what a quantum computer is. It is not a faster ordinary computer, and it does not try every answer at once. Its power comes from something stranger and more specific.</p>
+
+  <aside class="callout objectives">
+    <span class="callout-title">By the end of this lesson you can</span>
+    <ul>
+      <li>describe a qubit as a pair of amplitudes and compute measurement probabilities;</li>
+      <li>apply the H gate and explain interference with a worked example;</li>
+      <li>explain why "a quantum computer tries every answer in parallel" is wrong. <strong>This is the most important objective.</strong></li>
+      <li>say which cryptographic problems quantum computers speed up, and by how much;</li>
+      <li>describe, honestly, how far today's machines are from breaking real keys.</li>
+    </ul>
+  </aside>
+
+  <h2>One qubit</h2>
+  <p>An ordinary bit is 0 or 1. A <strong>qubit</strong> is described by two numbers, its <em>amplitudes</em>: \(\alpha\) for 0 and \(\beta\) for 1, with</p>
+  \[ \alpha^2 + \beta^2 = 1. \]
+  <p>That's the equation of the unit circle, so a qubit's state is a point on the circle, or an arrow from the centre to it. A state with \(\alpha = 1, \beta = 0\) is simply "0"; \(\alpha = 0, \beta = 1\) is "1". Anything in between is a <strong>superposition</strong>.</p>
+  <aside class="callout definition">
+    <span class="callout-title">Measurement</span>
+    <p>Measuring a qubit gives 0 with probability \(\alpha^2\) and 1 with probability \(\beta^2\). Afterwards the qubit <em>is</em> whatever was measured: the superposition is gone.</p>
+  </aside>
+  <p>For example, with \(\alpha = 0.6\) and \(\beta = 0.8\), a measurement gives 0 with probability 36% and 1 with probability 64%. You get one bit out, never the amplitudes themselves.</p>
+
+  <aside class="callout simplification">
+    <span class="callout-title">Simplification</span>
+    <p>Real amplitudes can be complex numbers, and the probabilities are \(|\alpha|^2\) and \(|\beta|^2\). The state then lives on a sphere rather than a circle. Real amplitudes are enough to show everything this module needs: superposition, measurement and, above all, interference.</p>
+  </aside>
+
+  <h2>Gates, and the H gate</h2>
+  <p>A quantum computer changes the state with <strong>gates</strong>. Each gate is a matrix that keeps the arrow's length at 1: a rotation or a reflection of the circle. The most important one here is the Hadamard gate,</p>
+  \[ H = \frac{1}{\sqrt 2}\begin{pmatrix} 1 & 1 \\ 1 & -1 \end{pmatrix}, \qquad H\begin{pmatrix}\alpha\\ \beta\end{pmatrix} = \frac{1}{\sqrt 2}\begin{pmatrix}\alpha + \beta\\ \alpha - \beta\end{pmatrix}. \]
+  <p>Start at 0, that is \((1, 0)\). One H gives \(\left(\tfrac{1}{\sqrt2}, \tfrac{1}{\sqrt2}\right)\): an equal superposition, 50% each. Now apply H <em>again</em>:</p>
+  \[ H\begin{pmatrix}1/\sqrt2\\ 1/\sqrt2\end{pmatrix} = \frac{1}{\sqrt 2}\begin{pmatrix} 1/\sqrt2 + 1/\sqrt2 \\ 1/\sqrt2 - 1/\sqrt2 \end{pmatrix} = \begin{pmatrix}1\\ 0\end{pmatrix}. \]
+  <p>Back to 0, with certainty. If the qubit were secretly "0 or 1 with 50% each", a second random shuffle would leave it 50-50. Instead, the two contributions to the amplitude of 1, \(+\tfrac12\) and \(-\tfrac12\), <strong>cancelled</strong>. Amplitudes can be negative, so they can cancel; probabilities can't. This cancellation is called <strong>interference</strong>, and it is the entire source of a quantum computer's power.</p>
+
+  <figure class="widget">
+    <div class="qubit"></div>
+    <figcaption><strong>Figure 4.1</strong> · One qubit with real amplitudes. The arrow's horizontal coordinate is \(\alpha\), its vertical coordinate \(\beta\). H, X and Z are reflections of the circle. Try H then H; then H, Z, H. Measuring picks 0 or 1 at random and collapses the arrow.</figcaption>
+  </figure>
+
+  <h2>Many qubits, and the big myth</h2>
+  <p>Two qubits have four amplitudes, one for each of 00, 01, 10 and 11. In general, \(n\) qubits have \(2^n\) amplitudes. With 300 qubits that's \(2^{300} \approx 2 \times 10^{90}\) numbers, more than the number of atoms in the observable universe (about \(10^{80}\)). No ordinary computer could even store the state.</p>
+  <p>This leads to the most common myth: "a quantum computer tries all \(2^n\) answers in parallel." It can certainly put all \(2^n\) possible inputs into superposition, and compute a function on all of them in one go. But then you have to <em>measure</em>, and measurement returns a single \(n\)-bit result, chosen at random with probabilities given by the squared amplitudes. If every answer is equally likely, you get a random one, which you could have guessed without a quantum computer.</p>
+  <p>The real trick is to arrange the computation so that, before measuring, the amplitudes of wrong answers <strong>cancel</strong> and the amplitudes of right answers <strong>reinforce</strong>, as the two H gates did. That's only possible when the problem has the right kind of structure. For most problems, no such arrangement is known, and a quantum computer is no faster than an ordinary one.</p>
+
+  <h2>What this means for cryptography</h2>
+  <p>Two quantum algorithms matter for this course.</p>
+  <table>
+    <thead><tr><th>Problem</th><th>Best known ordinary method</th><th>Best known quantum method</th><th>Lesson</th></tr></thead>
+    <tbody>
+      <tr><td>Factoring, discrete logarithms (mod \(p\) and on curves)</td><td>Sub-exponential at best (number field sieve) or \(\sqrt N\) (curves)</td><td><strong>Polynomial</strong> (Shor's algorithm)</td><td>4.2</td></tr>
+      <tr><td>Trying every key of \(b\) bits</td><td>\(2^b\) tries</td><td>About \(2^{b/2}\) steps (Grover's algorithm)</td><td>4.3</td></tr>
+      <tr><td>Most other hard problems</td><td>Exponential</td><td>No large speedup known</td><td>5.1</td></tr>
+    </tbody>
+  </table>
+  <p>Shor's algorithm turns an exponential problem into a polynomial one, which is the kind of change Lesson 2.6 said no faster computer could ever make. It works because factoring and discrete logarithms hide a <em>repeating pattern</em>, a period, and interference is very good at revealing periods. Grover's algorithm is a smaller, general-purpose speedup: a square root.</p>
+
+  <h2>How close are we?</h2>
+  <p>Real qubits are fragile. Heat, vibration and stray signals disturb the amplitudes, so every operation has a small chance of error, and errors pile up. The remedy is <strong>quantum error correction</strong>: spread one reliable <em>logical</em> qubit across many error-prone <em>physical</em> qubits and keep checking for errors. That costs hundreds or thousands of physical qubits per logical qubit.</p>
+  <p>As of 2026, the largest machines have on the order of a thousand physical qubits, still noisy, and experiments have only just begun to show error correction working as intended. Published estimates say that breaking a 2048-bit RSA key with Shor's algorithm would take roughly a million physical qubits running for about a week. No real-size key has been broken, and nobody knows when one will be. It may be ten years away, or twenty, or more. Lesson 4.4 explains why that uncertainty is itself a reason to act now.</p>
+
+
+  <aside class="callout sidebar">
+    <span class="callout-title">Why not simulate one?</span>
+    <p>If a quantum computer is just linear algebra, why not run it on an ordinary computer? You can, for a few dozen qubits, but the state has \(2^n\) amplitudes, so every extra qubit doubles the memory needed. Around 50 qubits the state no longer fits in the largest supercomputers. The exponential that protects cryptography also protects quantum computers from being simulated.</p>
+  </aside>
+
+  <aside class="callout math-link">
+    <span class="callout-title">Math Link</span>
+    <p>Quantum computing is linear algebra on unit vectors: states are vectors of amplitudes, gates are length-preserving matrices, and probabilities are squared amplitudes. Its power doesn't come from doing many things at once but from <strong>cancellation</strong>, and cancellation needs structure. Factoring and discrete logarithms have exactly the right structure, the repeating cycles you first saw in the powers of \(g\) in Lesson 2.1. That's why the one-way functions of Module 3 are in danger, and why the replacements in Module 5 are built on problems with no such cycles.</p>
+  </aside>
+
+  <section class="quiz" data-quiz-id="4.1" aria-labelledby="quiz-heading">
+    <h2 id="quiz-heading">Check your understanding</h2>
+    <p>Your first answer to each question is the one that counts. Each answer shows an explanation, so read it even when you're right.</p>
+    <script type="application/json" class="quiz-data">
+[
+  {
+    "id": "q1", "type": "numeric",
+    "prompt": "A qubit has amplitudes \\(\\alpha = 0.6\\) and \\(\\beta = 0.8\\). What is the probability, as a percentage, of measuring 1?",
+    "correct": 64,
+    "explanation": "The probability of 1 is \\(\\beta^2 = 0.64\\), so 64%. Check: \\(\\alpha^2 + \\beta^2 = 0.36 + 0.64 = 1\\)."
+  },
+  {
+    "id": "q2", "type": "mc",
+    "prompt": "A qubit is in the equal superposition \\(\\left(\\tfrac{1}{\\sqrt2}, \\tfrac{1}{\\sqrt2}\\right)\\). You measure it and get 1. What is its state now?",
+    "choices": ["Still the equal superposition", "Exactly 1", "Exactly 0", "It's destroyed"],
+    "correct": 1,
+    "explanation": "Measurement collapses the state to the result. Measuring again will give 1 every time."
+  },
+  {
+    "id": "q3", "type": "mc",
+    "prompt": "Starting from 0, you apply H twice. What happens, and why?",
+    "choices": ["You get 0 or 1 with 50% each, because each H randomizes", "You get 1, because two flips cancel out", "You get 0 with certainty, because the two contributions to the amplitude of 1 are \\(+\\tfrac12\\) and \\(-\\tfrac12\\) and cancel", "The qubit is destroyed"],
+    "correct": 2,
+    "explanation": "This is interference. A random coin flip applied twice would stay 50-50; amplitudes, which can be negative, can cancel."
+  },
+  {
+    "id": "q4", "type": "mc",
+    "prompt": "Why is \"a quantum computer tries every answer in parallel and picks the right one\" wrong?",
+    "choices": ["Because quantum computers can only hold one value at a time", "Because measurement returns only one random result; useful algorithms must make wrong answers cancel first, which needs special structure", "Because quantum computers are slower than ordinary ones", "It isn't wrong: that's exactly how they work"],
+    "correct": 1,
+    "explanation": "Superposition alone gives you a random answer. The power comes from interference, and only problems with the right structure (like a hidden period) can be set up so that it singles out the answer."
+  },
+  {
+    "id": "q5", "type": "numeric",
+    "prompt": "How many amplitudes describe the state of 10 qubits?",
+    "correct": 1024,
+    "explanation": "One amplitude for each of the \\(2^{10} = 1024\\) possible 10-bit strings. Each extra qubit doubles the count."
+  },
+  {
+    "id": "q6", "type": "mc",
+    "prompt": "For which problem does a quantum computer give an exponential speedup over the best known ordinary method?",
+    "choices": ["Trying every AES key", "Factoring large numbers", "Sorting a list", "Finding SHA-256 collisions"],
+    "correct": 1,
+    "explanation": "Shor's algorithm factors in polynomial time. Key search gets only a square-root speedup (Grover), and hashing and sorting see little or no benefit."
+  },
+  {
+    "id": "q7", "type": "mc",
+    "prompt": "Why do estimates for breaking RSA-2048 involve about a million qubits, when the algorithm needs only a few thousand?",
+    "choices": ["Because RSA keys are a million bits long", "Because each reliable logical qubit must be built from many error-prone physical qubits using error correction", "Because Shor's algorithm has to be run a million times", "Because the estimates are exaggerated"],
+    "correct": 1,
+    "explanation": "Today's physical qubits make too many errors to run a long computation directly. Error correction combines many of them into one logical qubit, and that overhead dominates the total."
+  }
+]
+    </script>
+  </section>
+
+  <nav class="lesson-footer" id="lesson-footer" aria-label="Lesson navigation"></nav>
+</main>
+
+<script src="../../assets/vendor/katex/katex.min.js"></script>
+<script src="../../assets/vendor/katex/auto-render.min.js"></script>
+<script src="../../assets/js/core.js"></script>
+<script src="../../assets/js/widgets/qubit.js"></script>
+</body>
+</html>

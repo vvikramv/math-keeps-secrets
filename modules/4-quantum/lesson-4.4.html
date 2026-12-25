@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>4.4 Harvest now, decrypt later · The Math That Keeps Secrets</title>
+  <link rel="stylesheet" href="../../assets/vendor/katex/katex.min.css">
+  <link rel="stylesheet" href="../../assets/css/style.css">
+</head>
+<body data-root="../../" data-lesson="4.4">
+
+<header class="site-header">
+  <div class="inner">
+    <a class="brand" href="../../index.html">The Math That Keeps Secrets</a>
+    <span class="crumb">Module 4 · The quantum threat</span>
+  </div>
+</header>
+
+<main>
+  <p class="eyebrow">Lesson 4.4</p>
+  <h1>Harvest now, decrypt later</h1>
+  <p class="lede">No quantum computer today can break a real key. So why are browsers, governments and banks already changing their cryptography? Because an encrypted message recorded today can be decrypted whenever a quantum computer finally arrives. This short lesson turns that worry into a single inequality.</p>
+
+  <aside class="callout objectives">
+    <span class="callout-title">By the end of this lesson you can</span>
+    <ul>
+      <li>explain how traffic recorded today could be decrypted by a future quantum computer, and why forward secrecy doesn't help;</li>
+      <li>use Mosca's inequality to decide whether some data is already at risk. <strong>This is the most important objective.</strong></li>
+      <li>explain why key exchange is more urgent to replace than signatures.</li>
+    </ul>
+  </aside>
+
+  <h2>The attack</h2>
+  <p>Picture the eavesdropper of Module 3, with patience and a lot of storage. It records your whole TLS session today: the ClientHello and ServerHello with their key shares \(aG\) and \(bG\), and every encrypted record after them. Today the recording is useless. In some future year, with a large quantum computer:</p>
+  <ol>
+    <li>it runs Shor's algorithm on \(aG\) to recover your secret \(a\) (Lesson 4.2);</li>
+    <li>it computes the shared secret \(a(bG)\), exactly as your browser did;</li>
+    <li>it runs HKDF to get the session keys (Lesson 3.5), and decrypts every record.</li>
+  </ol>
+  <p>This is <strong>harvest now, decrypt later</strong>. Notice what doesn't help. Forward secrecy (Lesson 3.1) protects against someone stealing the server's long-term key later, because the session secrets are deleted. But this attacker doesn't need the deleted secrets: it recomputes them from the public key shares, which were in the recording all along.</p>
+  <p>Storage is cheap, and intelligence agencies have every reason to record encrypted traffic of interest now. Security planners assume this is already happening.</p>
+
+  <h2>Mosca's inequality</h2>
+  <p>Whether a piece of data is at risk depends on three lengths of time, an idea popularized by the quantum-security researcher Michele Mosca:</p>
+  <ul>
+    <li>\(x\): how many years the data must stay secret (its <em>shelf life</em>);</li>
+    <li>\(y\): how many years it will take to switch to quantum-safe cryptography (the <em>migration time</em>);</li>
+    <li>\(z\): how many years until a quantum computer can break today's public-key cryptography.</li>
+  </ul>
+  <aside class="callout definition">
+    <span class="callout-title">Mosca's inequality</span>
+    \[ x + y > z \quad\Longrightarrow\quad \text{some data is already at risk.} \]
+  </aside>
+  <p>The reasoning: data sent just before the migration finishes, \(y\) years from now, must stay secret until \(y + x\) years from now. If that's later than \(z\), the quantum computer arrives while the data still matters. And since the data is being recorded now, you can't fix it later: once it's been sent with the old cryptography, it's too late.</p>
+
+  <figure class="widget">
+    <div class="mosca" data-x="10" data-y="5" data-z="15"></div>
+    <figcaption><strong>Figure 4.4</strong> · Mosca's inequality on a timeline. The yellow bar is the migration; the blue bar is how long the last vulnerable data must stay secret; the red dashed line is the arrival of a quantum computer. A red strip means data that will be exposed while it still matters. Try the presets, then ask: what would you need to believe about \(z\) to feel safe about medical records?</figcaption>
+  </figure>
+
+  <p>Two things make the inequality uncomfortable. First, \(y\) is large. Large organizations take many years to replace cryptography, because it's buried in software, hardware, contracts and standards. Second, \(z\) is unknown. If it might be 15 years, then anything with a shelf life of more than about 10 years, recorded during a 5-year migration, is already at risk. Medical records, government secrets and long-term business plans easily qualify.</p>
+  <p>The risks are also lopsided. Migrating too early costs some engineering effort. Migrating too late can't be undone, because the harvested data is already in someone else's hands.</p>
+
+  <h2>What to replace first</h2>
+  <p>The handshake uses public-key mathematics in two places, and they're not equally urgent.</p>
+  <ul>
+    <li><strong>Key exchange</strong> is vulnerable to harvesting: the recording contains everything needed to recover the keys later. It must be replaced <em>before</em> a quantum computer exists. This is where the internet moved first: since 2024 the major browsers and many large websites use a <em>hybrid</em> key exchange that combines X25519 with a post-quantum method (Lesson 5.4). If you've used Chrome or Firefox recently, many of your connections were already protected this way.</li>
+    <li><strong>Signatures</strong> in the handshake are checked once, in real time. A quantum computer built in 2040 can't go back and impersonate a server in a 2026 connection that's already finished. So signatures only need replacing before a quantum computer exists, not decades earlier. The exception is signatures that must stay trustworthy for years: software updates, the root certificates built into devices, and signed legal documents.</li>
+  </ul>
+
+
+  <aside class="callout sidebar">
+    <span class="callout-title">Deadlines</span>
+    <p>Governments have started setting dates. In the United States, NIST has proposed phasing out RSA and elliptic-curve cryptography at today's sizes by 2030 and disallowing them entirely by 2035. Other countries have similar timelines. These dates aren't predictions of when a quantum computer will exist; they're Mosca's inequality applied to how long migration takes.</p>
+  </aside>
+
+
+  <aside class="callout math-link">
+    <span class="callout-title">Math Link</span>
+    <p>A one-way function only protects a secret for as long as it stays one-way. "Infeasible to reverse" has to hold not just today, but for the whole time the secret matters, and Shor's algorithm puts an expiry date on discrete logarithms and factoring. Mosca's inequality, \(x + y > z\), is a simple piece of arithmetic that turns that expiry date into a plan. It's the reason the post-quantum mathematics of Module 5 is being deployed now, years before the threat is real.</p>
+  </aside>
+
+  <section class="quiz" data-quiz-id="4.4" aria-labelledby="quiz-heading">
+    <h2 id="quiz-heading">Check your understanding</h2>
+    <p>Your first answer to each question is the one that counts. Each answer shows an explanation, so read it even when you're right.</p>
+    <script type="application/json" class="quiz-data">
+[
+  {
+    "id": "q1", "type": "mc",
+    "prompt": "In a harvest-now-decrypt-later attack on a TLS session, what does the future quantum computer actually break?",
+    "choices": ["The AES encryption of each record, directly", "The key exchange: it recovers a secret exponent from a recorded key share, then derives the session keys", "The server's certificate", "The SHA-256 transcript hash"],
+    "correct": 1,
+    "explanation": "Shor's algorithm turns \\(aG\\) back into \\(a\\). From there the attacker repeats your own computation of the shared secret and the HKDF keys. AES is never attacked directly."
+  },
+  {
+    "id": "q2", "type": "mc",
+    "prompt": "Does forward secrecy protect recorded sessions against a future quantum computer?",
+    "choices": ["Yes, because the session secrets were deleted", "No: the attacker recomputes the session secrets from the public key shares in the recording", "Yes, but only for short sessions", "Only if the certificate has expired"],
+    "correct": 1,
+    "explanation": "Forward secrecy defends against later theft of a long-term key. A quantum attacker doesn't need any stolen key; it solves the discrete logarithm from what was sent in public."
+  },
+  {
+    "id": "q3", "type": "numeric",
+    "prompt": "Data must stay secret for \\(x = 7\\) years, migration will take \\(y = 6\\) years, and a quantum computer arrives in \\(z = 10\\) years. For how many years will the last vulnerable data be exposed while it still matters?",
+    "correct": 3,
+    "explanation": "\\(x + y = 13 > 10 = z\\), so the data is at risk, for \\(13 - 10 = 3\\) years of its shelf life."
+  },
+  {
+    "id": "q4", "type": "numeric",
+    "prompt": "If a quantum computer arrives in \\(z = 15\\) years and migration takes \\(y = 5\\) years, what is the longest shelf life \\(x\\), in years, that is still safe (\\(x + y \\le z\\))?",
+    "correct": 10,
+    "explanation": "\\(x \\le z - y = 10\\). Anything that must stay secret for more than 10 years is already at risk, even though the quantum computer is 15 years away."
+  },
+  {
+    "id": "q5", "type": "mc",
+    "prompt": "Why did browsers replace key exchange before signatures?",
+    "choices": ["Because signatures are already quantum-safe", "Because recorded key exchanges can be broken later (harvesting), while a handshake signature only needs to be unforgeable at the moment it's checked", "Because key exchange is easier to change", "Because signatures use AES"],
+    "correct": 1,
+    "explanation": "A future quantum computer can decrypt old recordings, but it can't go back in time to impersonate a server in a session that already ended."
+  },
+  {
+    "id": "q6", "type": "mc",
+    "prompt": "Nobody knows \\(z\\). Why does it still make sense to migrate now?",
+    "choices": ["Because quantum computers already exist that break RSA", "Because the cost of being early is small, while being late can't be undone: harvested data is already out of reach", "Because migration takes only a few weeks", "It doesn't: it's better to wait for certainty"],
+    "correct": 1,
+    "explanation": "The risks are lopsided. And with migration times \\(y\\) measured in years, waiting until \\(z\\) is known means \\(x + y > z\\) for almost everything."
+  }
+]
+    </script>
+  </section>
+
+  <nav class="lesson-footer" id="lesson-footer" aria-label="Lesson navigation"></nav>
+</main>
+
+<script src="../../assets/vendor/katex/katex.min.js"></script>
+<script src="../../assets/vendor/katex/auto-render.min.js"></script>
+<script src="../../assets/js/core.js"></script>
+<script src="../../assets/js/widgets/mosca.js"></script>
+</body>
+</html>

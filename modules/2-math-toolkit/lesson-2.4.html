@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>2.4 Fast exponentiation · The Math That Keeps Secrets</title>
+  <link rel="stylesheet" href="../../assets/vendor/katex/katex.min.css">
+  <link rel="stylesheet" href="../../assets/css/style.css">
+</head>
+<body data-root="../../" data-lesson="2.4">
+
+<header class="site-header">
+  <div class="inner">
+    <a class="brand" href="../../index.html">The Math That Keeps Secrets</a>
+    <span class="crumb">Module 2 · The math toolkit</span>
+  </div>
+</header>
+
+<main>
+  <p class="eyebrow">Lesson 2.4</p>
+  <h1>Fast exponentiation</h1>
+  <p class="lede">Lesson 2.1 claimed that \(g^x \bmod p\) is easy to compute even when \(x\) has hundreds of digits. Reducing as you go keeps the numbers small, but multiplying by \(g\) one step at a time would still take \(x\) steps, which is far too many. This lesson shows the trick that brings it down to a few thousand.</p>
+
+  <aside class="callout objectives">
+    <span class="callout-title">By the end of this lesson you can</span>
+    <ul>
+      <li>write a whole number as a sum of powers of 2 (its binary form);</li>
+      <li>compute \(g^x \bmod n\) by square-and-multiply;</li>
+      <li>count the multiplications it needs and compare with the naive method;</li>
+      <li>explain why this speed is the "easy" half of a one-way function.</li>
+    </ul>
+  </aside>
+
+  <h2>The problem</h2>
+  <p>In Lesson 3.1, your laptop will compute \(g^x \bmod p\) where \(x\) is a random number with hundreds of digits. Multiplying by \(g\) one step at a time takes \(x - 1\) multiplications. If \(x \approx 10^{100}\), and a computer does \(10^{9}\) multiplications per second, that is \(10^{91}\) seconds, far longer than the age of the universe (about \(4 \times 10^{17}\) seconds). Reducing as you go solves the problem of <em>size</em>, but not the problem of <em>count</em>.</p>
+
+  <h2>Repeated squaring</h2>
+  <p>Squaring doubles the exponent: \((g^k)^2 = g^{2k}\). So by squaring over and over, each step costs one multiplication and doubles the exponent:</p>
+  \[ g \;\to\; g^2 \;\to\; g^4 \;\to\; g^8 \;\to\; g^{16} \;\to\; \cdots \;\to\; g^{1024}. \]
+  <p>Ten multiplications reach \(g^{1024}\). That handles exponents that are powers of 2. For any other exponent, write it as a <em>sum</em> of powers of 2, then multiply the matching squares together, using \(g^{a + b} = g^a \cdot g^b\).</p>
+
+  <aside class="callout definition">
+    <span class="callout-title">Refresher: binary</span>
+    <p>Every whole number is a sum of distinct powers of 2, in exactly one way. Writing a 1 for each power used and a 0 for each power skipped gives its <strong>binary</strong> form. For example,</p>
+    \[ 13 = 8 + 4 + 1 = 1\cdot 2^3 + 1\cdot 2^2 + 0 \cdot 2^1 + 1 \cdot 2^0 = 1101_2. \]
+    <p>To find it, subtract the largest power of 2 that fits, and repeat.</p>
+  </aside>
+
+  <h2>Square-and-multiply, worked through</h2>
+  <p>Let's compute \(7^{560} \bmod 561\). In binary, \(560 = 512 + 32 + 16 = 1000110000_2\), so</p>
+  \[ 7^{560} = 7^{512} \cdot 7^{32} \cdot 7^{16}. \]
+  <p><strong>Step 1: square repeatedly</strong>, reducing mod 561 every time. Each row is the square of the row before. For example, \(49^2 = 2401 = 4 \cdot 561 + 157\).</p>
+
+  <table>
+    <thead><tr><th>\(k\)</th><th class="num">1</th><th class="num">2</th><th class="num">4</th><th class="num">8</th><th class="num">16</th><th class="num">32</th><th class="num">64</th><th class="num">128</th><th class="num">256</th><th class="num">512</th></tr></thead>
+    <tbody><tr><td>\(7^k \bmod 561\)</td><td class="num">7</td><td class="num">49</td><td class="num">157</td><td class="num">526</td><td class="num"><strong>103</strong></td><td class="num"><strong>511</strong></td><td class="num">256</td><td class="num">460</td><td class="num">103</td><td class="num"><strong>511</strong></td></tr></tbody>
+  </table>
+
+  <p><strong>Step 2: multiply the squares you need</strong>, the ones for 16, 32 and 512:</p>
+  \[ \begin{aligned} 7^{16} \cdot 7^{32} &\equiv 103 \cdot 511 = 52{,}633 \equiv 460, \\ 460 \cdot 7^{512} &\equiv 460 \cdot 511 = 235{,}060 \equiv 1 \pmod{561}. \end{aligned} \]
+  <p>So \(7^{560} \equiv 1 \pmod{561}\). It took <strong>9 squarings and 2 more multiplications: 11 in total, instead of 559</strong>. No number in the calculation was bigger than \(560^2\), about 300,000.</p>
+  <p>(The answer 1 is not a coincidence. Lesson 2.5 explains why, and why 561 in particular is a famous trap.)</p>
+
+  <figure class="widget">
+    <div class="sqmul" data-base="7" data-exp="560" data-mod="561"></div>
+    <figcaption><strong>Figure 2.5</strong> · Square-and-multiply. The table squares repeatedly; rows whose binary digit is 1 go into the running product. Try a 30-digit exponent and compare the number of multiplications with the naive count.</figcaption>
+  </figure>
+
+  <h2>How many multiplications?</h2>
+  <p>If \(x\) has \(k + 1\) binary digits, then \(2^k \le x \lt 2^{k+1}\), so \(k = \lfloor \log_2 x \rfloor\). Square-and-multiply needs \(k\) squarings and at most \(k\) more multiplications to combine them:</p>
+  \[ \text{multiplications} \;\le\; 2 \log_2 x. \]
+
+  <table>
+    <thead><tr><th>Exponent \(x\)</th><th class="num">Naive: \(x - 1\)</th><th class="num">Square-and-multiply: at most \(2\log_2 x\)</th></tr></thead>
+    <tbody>
+      <tr><td>560</td><td class="num">559</td><td class="num">18 (actually 11)</td></tr>
+      <tr><td>about \(10^6\)</td><td class="num">about \(10^6\)</td><td class="num">40</td></tr>
+      <tr><td>about \(2^{256}\) (78 digits)</td><td class="num">about \(10^{77}\)</td><td class="num">512</td></tr>
+      <tr><td>about \(2^{2048}\) (617 digits)</td><td class="num">about \(10^{616}\)</td><td class="num">4,096</td></tr>
+    </tbody>
+  </table>
+
+  <p>From calculus you know that \(\log_2 x\) grows more slowly than any positive power of \(x\): \(\displaystyle\lim_{x \to \infty} \frac{\log_2 x}{x} = 0\). The table shows how dramatic that is. A 617-digit exponent costs about 4,000 multiplications, which a laptop does in a few milliseconds.</p>
+
+  <details class="proof">
+    <summary>Show me the proof: square-and-multiply gives the right answer</summary>
+    <div class="proof-body">
+      <p>Write \(x = b_k 2^k + b_{k-1} 2^{k-1} + \cdots + b_1 2 + b_0\) with each binary digit \(b_i\) equal to 0 or 1. Then</p>
+      \[ g^x = \prod_{i=0}^{k} \left(g^{2^i}\right)^{b_i} = \prod_{i \,:\, b_i = 1} g^{2^i}. \]
+      <p>The table holds \(g^{2^i} \bmod n\) for \(i = 0, \dots, k\), because squaring \(g^{2^{i}}\) gives \(g^{2^{i+1}}\). Multiplying the entries with \(b_i = 1\) and reducing as you go gives \(g^x \bmod n\), by the rules of Lesson 2.1. <span class="qed">∎</span></p>
+    </div>
+  </details>
+
+  <aside class="callout simplification">
+    <span class="callout-title">Simplification</span>
+    <p>Counting multiplications ignores how long each one takes. Multiplying two 600-digit numbers costs more than multiplying two small ones, roughly in proportion to the square of the number of digits with the school method. That is still fast. A computer handles 64 binary digits at a time, so multiplying two 2048-bit numbers the school way is about \(32 \times 32 \approx 1{,}000\) basic operations, and a whole 2048-bit exponentiation is a few million: a few milliseconds at most.</p>
+  </aside>
+
+  <aside class="callout sidebar">
+    <span class="callout-title">You already do this</span>
+    <p>To compute \(3^{8}\) in your head, you might do \(3^2 = 9\), \(9^2 = 81\), \(81^2 = 6561\): three squarings, not seven multiplications. Square-and-multiply is that habit made systematic.</p>
+  </aside>
+
+  <aside class="callout math-link">
+    <span class="callout-title">Math Link</span>
+    <p>Here is the asymmetry in numbers. Going forward, from \(x\) to \(g^x \bmod p\), costs about \(2\log_2 x\) multiplications: a few thousand for a 600-digit \(x\). Going backward, from \(g^x \bmod p\) to \(x\) (the discrete logarithm), has no comparable trick. Trying exponents one by one takes up to \(p\) steps. The best known methods are much better than that, but still far too slow when \(p\) is large. Fast exponentiation is what makes the easy direction of this one-way function genuinely easy.</p>
+  </aside>
+
+  <section class="quiz" data-quiz-id="2.4" aria-labelledby="quiz-heading">
+    <h2 id="quiz-heading">Check your understanding</h2>
+    <p>Your first answer to each question is the one that counts. Each answer shows an explanation, so read it even when you're right.</p>
+    <script type="application/json" class="quiz-data">
+[
+  {
+    "id": "q1", "type": "numeric",
+    "prompt": "Write 45 as a sum of distinct powers of 2. How many powers of 2 do you need?",
+    "correct": 4,
+    "explanation": "\\(45 = 32 + 8 + 4 + 1\\): four powers. In binary, \\(45 = 101101_2\\), which has four 1s."
+  },
+  {
+    "id": "q2", "type": "numeric",
+    "prompt": "Compute \\(3^{13} \\bmod 7\\) by square-and-multiply. (Answer from 0 to 6.)",
+    "correct": 3,
+    "explanation": "Squares mod 7: \\(3^1 = 3\\), \\(3^2 = 9 \\equiv 2\\), \\(3^4 \\equiv 2^2 = 4\\), \\(3^8 \\equiv 4^2 = 16 \\equiv 2\\). Since \\(13 = 8 + 4 + 1\\), \\(3^{13} \\equiv 2 \\cdot 4 \\cdot 3 = 24 \\equiv 3 \\pmod 7\\)."
+  },
+  {
+    "id": "q3", "type": "numeric",
+    "prompt": "How many multiplications in total (squarings plus combining) does square-and-multiply use for \\(g^{100}\\)?",
+    "correct": 8,
+    "explanation": "\\(100 = 64 + 32 + 4 = 1100100_2\\). Reaching \\(g^{64}\\) takes 6 squarings. Combining three squares (\\(g^{64}, g^{32}, g^{4}\\)) takes 2 multiplications. Total 8, instead of 99."
+  },
+  {
+    "id": "q4", "type": "numeric",
+    "prompt": "Given \\(2^{10} = 1024\\), compute \\(2^{20} \\bmod 1000\\) without a calculator.",
+    "correct": 576,
+    "explanation": "\\(2^{10} = 1024 \\equiv 24 \\pmod{1000}\\). Squaring: \\(2^{20} \\equiv 24^2 = 576\\). (Indeed \\(2^{20} = 1{,}048{,}576\\).)"
+  },
+  {
+    "id": "q5", "type": "mc",
+    "prompt": "Roughly how many multiplications does square-and-multiply need for an exponent with 2048 binary digits?",
+    "choices": ["At most about 4,000", "About 2 million", "About \\(2^{1024}\\)", "About \\(2^{2048}\\)"],
+    "correct": 0,
+    "explanation": "At most \\(2 \\log_2 x \\approx 2 \\times 2048 = 4096\\): one squaring per binary digit, plus at most one combining multiplication per digit. The naive method would need about \\(2^{2048}\\)."
+  },
+  {
+    "id": "q6", "type": "mc",
+    "prompt": "Why does fast exponentiation matter for cryptography?",
+    "choices": [
+      "It makes the discrete logarithm easy to compute.",
+      "It makes the forward direction \\(x \\mapsto g^x \\bmod p\\) fast, so honest users can use huge exponents, while undoing it stays slow.",
+      "It removes the need to reduce mod \\(p\\).",
+      "It hides the exponent from eavesdroppers."
+    ],
+    "correct": 1,
+    "explanation": "A one-way function must be easy forward and hard backward. Square-and-multiply supplies the 'easy forward'. It does nothing for the backward direction, which is exactly what we want. It doesn't hide anything by itself, and it relies on reducing mod \\(p\\) to keep numbers small."
+  }
+]
+    </script>
+  </section>
+
+  <nav class="lesson-footer" id="lesson-footer" aria-label="Lesson navigation"></nav>
+</main>
+
+<script src="../../assets/vendor/katex/katex.min.js"></script>
+<script src="../../assets/vendor/katex/auto-render.min.js"></script>
+<script src="../../assets/js/core.js"></script>
+<script src="../../assets/js/widgets/square-multiply.js"></script>
+</body>
+</html>

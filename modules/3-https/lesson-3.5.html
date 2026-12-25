@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>3.5 Hashes, MACs and the birthday paradox · The Math That Keeps Secrets</title>
+  <link rel="stylesheet" href="../../assets/vendor/katex/katex.min.css">
+  <link rel="stylesheet" href="../../assets/css/style.css">
+</head>
+<body data-root="../../" data-lesson="3.5">
+
+<header class="site-header">
+  <div class="inner">
+    <a class="brand" href="../../index.html">The Math That Keeps Secrets</a>
+    <span class="crumb">Module 3 · Dissecting HTTPS</span>
+  </div>
+</header>
+
+<main>
+  <p class="eyebrow">Lesson 3.5</p>
+  <h1>Hashes, MACs and the birthday paradox</h1>
+  <p class="lede">Lesson 1.4 promised to explain why a 256-bit hash gives only 128 bits of protection against collisions. The answer is a classic probability puzzle about birthdays, and working it out takes one idea from calculus. This lesson then shows how hashes become tamper-proof seals with a key, and how TLS turns one shared secret into all the keys it needs.</p>
+
+  <aside class="callout objectives">
+    <span class="callout-title">By the end of this lesson you can</span>
+    <ul>
+      <li>compute the probability of a shared birthday, exactly and with the approximation \(1 - e^{-k(k-1)/2N}\);</li>
+      <li>explain why collisions appear after about \(\sqrt{N}\) tries, and what that means for hash sizes. <strong>This is the most important objective.</strong></li>
+      <li>explain why a hash alone can't stop an attacker who changes messages, and how a MAC does;</li>
+      <li>describe what HMAC and HKDF do and where they appear in the handshake.</li>
+    </ul>
+  </aside>
+
+  <h2>The birthday paradox</h2>
+  <p>How many people must be in a room before there's a better than even chance that two share a birthday? Most people guess around 180, half of 365. The answer is <strong>23</strong>.</p>
+  <p>The trick is to count pairs, not people. Twenty-three people form \(\binom{23}{2} = \frac{23 \cdot 22}{2} = 253\) pairs, and each pair has a 1-in-365 chance of matching. With 253 chances, a match is no longer surprising.</p>
+  <p>To compute it exactly, find the probability that there is <em>no</em> match, and subtract from 1. Add people one at a time. The second person avoids the first person's birthday with probability \(\frac{364}{365}\); the third avoids both earlier birthdays with probability \(\frac{363}{365}\); and so on. With \(N\) equally likely values and \(k\) people,</p>
+  \[ P(\text{no match}) = \left(1 - \frac{1}{N}\right)\left(1 - \frac{2}{N}\right) \cdots \left(1 - \frac{k-1}{N}\right) = \prod_{i=1}^{k-1}\left(1 - \frac{i}{N}\right). \]
+  <p>For \(N = 365\) and \(k = 23\) this product is about 0.493, so the chance of a match is about <strong>50.7%</strong>.</p>
+
+  <h3>The approximation, with calculus</h3>
+  <p>A product of many factors is awkward. Take logarithms to turn it into a sum, and use the tangent-line approximation of \(\ln(1 - x)\) at \(x = 0\). Since \(\frac{d}{dx}\ln(1-x) = -\frac{1}{1-x}\), which is \(-1\) at \(x = 0\), the tangent line is \(\ln(1 - x) \approx -x\) for small \(x\). So</p>
+  \[ \ln P(\text{no match}) = \sum_{i=1}^{k-1} \ln\left(1 - \frac{i}{N}\right) \approx -\sum_{i=1}^{k-1} \frac{i}{N} = -\frac{k(k-1)}{2N}, \]
+  <p>using \(1 + 2 + \dots + (k-1) = \frac{k(k-1)}{2}\). Exponentiating:</p>
+  \[ P(\text{match}) \approx 1 - e^{-k(k-1)/2N}. \]
+  <p>Notice that \(\frac{k(k-1)}{2}\) is exactly the number of pairs. The chance of a match is 50% when the exponent is \(\ln 2\), that is, when \(k(k-1) \approx 2N \ln 2\), so</p>
+  \[ k \approx \sqrt{2 \ln 2 \cdot N} \approx 1.18\sqrt{N}. \]
+  <p>For \(N = 365\) that gives 22.5, which rounds up to 23. The \(\sqrt{N}\) is the whole point: <strong>repeats appear after about the square root of the number of possibilities.</strong></p>
+
+  <details class="proof">
+    <summary>Show me the proof that the approximation is a safe bound</summary>
+    <div class="proof-body">
+      <p>Let \(f(x) = e^{-x} - (1 - x)\). Then \(f(0) = 0\) and \(f'(x) = 1 - e^{-x}\), which is positive for \(x > 0\). So \(f\) is increasing on \(x \ge 0\), and \(f(x) \ge 0\) there: \(1 - x \le e^{-x}\). (Geometrically, the line \(y = 1 - x\) is tangent to the convex curve \(y = e^{-x}\) at \(x = 0\), so it lies below it.)</p>
+      <p>Applying this to each factor of the product, with \(x = i/N\):</p>
+      \[ P(\text{no match}) = \prod_{i=1}^{k-1}\left(1 - \frac{i}{N}\right) \le \prod_{i=1}^{k-1} e^{-i/N} = e^{-k(k-1)/2N}. \]
+      <p>So \(P(\text{match}) \ge 1 - e^{-k(k-1)/2N}\): the approximation never overstates how many values an attacker needs. <span class="qed">∎</span></p>
+    </div>
+  </details>
+
+  <figure class="widget">
+    <div class="birthday" data-n="365"></div>
+    <figcaption><strong>Figure 3.7</strong> · The chance of at least one repeat among \(k\) random values from \(N\) possibilities. The horizontal axis is measured in multiples of \(\sqrt{N}\), and the curve has the same shape for every \(N\). For the smaller spaces, <em>Run 1,000 rooms</em> checks the formula by simulation.</figcaption>
+  </figure>
+
+  <h2>What this means for hash functions</h2>
+  <p>A hash function with \(b\)-bit output has \(N = 2^b\) possible outputs. To find a collision, an attacker can simply hash many different inputs and wait for two outputs to match. By the birthday calculation, that takes about</p>
+  \[ \sqrt{2^b} = 2^{b/2} \]
+  <p>hashes, not \(2^b\). For SHA-256 that's about \(2^{128}\): still far beyond reach (Lesson 2.6), and the reason a 256-bit hash is rated at 128-bit collision security. The rule of thumb: <strong>a hash needs twice as many output bits as the security level you want.</strong></p>
+  <p>Compare the other properties from Lesson 1.4. Finding an input with a <em>given</em> hash (a preimage) has no birthday shortcut, because the attacker must hit one particular target rather than any matching pair. That takes about \(2^b\) tries, \(2^{256}\) for SHA-256.</p>
+  <table>
+    <thead><tr><th>Hash</th><th>Output bits</th><th>Birthday bound for a collision</th><th>Status</th></tr></thead>
+    <tbody>
+      <tr><td>MD5</td><td class="num">128</td><td class="num">\(2^{64}\)</td><td>Broken: collisions found in seconds with special methods</td></tr>
+      <tr><td>SHA-1</td><td class="num">160</td><td class="num">\(2^{80}\)</td><td>Broken: a collision was found in 2017 with about \(2^{63}\) work</td></tr>
+      <tr><td>SHA-256</td><td class="num">256</td><td class="num">\(2^{128}\)</td><td>No collision ever found</td></tr>
+      <tr><td>SHA-384</td><td class="num">384</td><td class="num">\(2^{192}\)</td><td>No collision ever found</td></tr>
+    </tbody>
+  </table>
+  <p>MD5 and SHA-1 fell to attacks cleverer than the birthday bound, which exploited their internal structure. But even a perfect 128-bit hash would be too small today: \(2^{64}\) hashes is within reach of large computing clusters.</p>
+
+
+  <h2>A hash is not a seal: MACs</h2>
+  <p>Suppose you send a message along with its SHA-256 hash, so the server can check it arrived intact. Against random transmission errors, that works. Against an attacker who can <em>change</em> messages, it's useless: the attacker edits the message and computes a fresh hash of the new version. Anyone can compute SHA-256, so the server sees a message and a hash that match. Figure 3.8 shows this.</p>
+  <p>The fix is to bring in a secret key. A <strong>message authentication code (MAC)</strong> computes a short tag from the message <em>and</em> a key shared by you and the server, the key that came out of the handshake. Without the key, nobody can produce the right tag for a changed message.</p>
+
+  <figure class="widget">
+    <div class="hmac-demo"></div>
+    <figcaption><strong>Figure 3.8</strong> · A plain hash versus a MAC. The attacker replaces your message in transit. With a plain hash it simply recomputes the hash; with HMAC it has no key, so the tag can't be fixed. Edit any of the three boxes.</figcaption>
+  </figure>
+
+  <p>The standard MAC built from a hash function is <strong>HMAC</strong> (1996). With a key \(K\) and message \(m\),</p>
+  \[ \mathrm{HMAC}(K, m) = H\big((K \oplus \mathit{opad}) \,\|\, H((K \oplus \mathit{ipad}) \,\|\, m)\big), \]
+  <p>where \(\|\) means "followed by", and \(\mathit{ipad}\) and \(\mathit{opad}\) are two fixed byte patterns that make the inner and outer keys different. Hashing twice in this nested way is not decoration.</p>
+
+  <aside class="callout sidebar">
+    <span class="callout-title">Why not just hash the key and the message together?</span>
+    <p>The tempting shortcut \(H(K \,\|\, m)\) is insecure with SHA-256. SHA-256 processes its input in 64-byte blocks, and its output is simply its internal state after the last block. An attacker who sees the tag for \(m\) can load that state and carry on hashing extra blocks, producing a valid tag for a longer message without ever knowing \(K\). This is called a <em>length-extension attack</em>. HMAC's outer hash hides the inner state and closes the hole.</p>
+  </aside>
+
+  <h2>One secret, many keys: HKDF</h2>
+  <p>The Diffie–Hellman exchange gives you and the server one shared secret, a number or curve point. But TLS needs several keys: one to encrypt what you send, another for what the server sends, separate keys for the Finished messages, and more. And the raw shared secret isn't a uniformly random string of bits, which is what a cipher key should be.</p>
+  <p><strong>HKDF</strong>, the HMAC-based key derivation function, solves both problems in two steps:</p>
+  <ul>
+    <li><strong>Extract:</strong> run HMAC over the shared secret to condense it into a uniformly random-looking 256-bit key.</li>
+    <li><strong>Expand:</strong> run HMAC again with that key and a different label for each purpose ("client handshake traffic", "server application traffic" and so on), producing as many independent keys as needed.</li>
+  </ul>
+  <p>The whole TLS 1.3 key schedule is a chain of HKDF steps. Because HMAC behaves like a random function, learning one derived key tells an attacker nothing about the others.</p>
+
+  <h2>Hashes all through the handshake</h2>
+  <p>Look back at Figure 3.1. Hashes appear almost everywhere:</p>
+  <ul>
+    <li>Both sides keep a running hash of the whole handshake, the <em>transcript hash</em>.</li>
+    <li>CertificateVerify is a signature over that transcript hash (Lesson 3.3).</li>
+    <li>Each Finished message is an HMAC of the transcript hash, under a key from HKDF. If an attacker altered any earlier message, for example to delete your strongest cipher from the list, the transcripts differ and the Finished check fails.</li>
+    <li>Every encrypted record carries a tag (Lesson 3.4) so tampering with the data itself is caught too.</li>
+  </ul>
+
+
+  <aside class="callout math-link">
+    <span class="callout-title">Math Link</span>
+    <p>The birthday paradox is a counting fact: \(k\) values make about \(k^2/2\) pairs, so repeats show up once \(k^2\) is comparable to \(N\), that is, at \(k \approx \sqrt{N}\). The tangent line \(\ln(1-x) \approx -x\) turns that intuition into a formula. It sets the size of every hash on the internet: to make a collision cost \(2^{128}\) work, the output must have 256 bits. Add a secret key and the hash becomes a MAC, easy to compute with the key and infeasible to forge without it.</p>
+  </aside>
+
+  <section class="quiz" data-quiz-id="3.5" aria-labelledby="quiz-heading">
+    <h2 id="quiz-heading">Check your understanding</h2>
+    <p>Your first answer to each question is the one that counts. Each answer shows an explanation, so read it even when you're right.</p>
+    <script type="application/json" class="quiz-data">
+[
+  {
+    "id": "q1", "type": "numeric",
+    "prompt": "How many different pairs of people are there in a room of 30?",
+    "correct": 435,
+    "explanation": "\\(\\binom{30}{2} = \\frac{30 \\cdot 29}{2} = 435\\). With 435 pairs, each matching with chance \\(1/365\\), a shared birthday is likely: the exact probability is about 70.6%."
+  },
+  {
+    "id": "q2", "type": "numeric",
+    "prompt": "Use \\(k \\approx \\sqrt{2 \\ln 2 \\cdot N}\\) to estimate how many random 4-digit codes (\\(N = 10{,}000\\)) you need before two are likely to match. Round to the nearest whole number.",
+    "correct": 118,
+    "explanation": "\\(\\sqrt{2 \\cdot 0.6931 \\cdot 10{,}000} = \\sqrt{13{,}863} \\approx 117.7\\), so about 118. That's only 1.2% of the 10,000 possible codes. Check it with Figure 3.7."
+  },
+  {
+    "id": "q3", "type": "mc",
+    "prompt": "The approximation used \\(\\ln(1 - x) \\approx -x\\). When is this a good approximation?",
+    "choices": ["When \\(x\\) is close to 1", "When \\(x\\) is small, because \\(-x\\) is the tangent line to \\(\\ln(1-x)\\) at \\(x = 0\\)", "For every \\(x\\) between 0 and 1", "Only when \\(x\\) is negative"],
+    "correct": 1,
+    "explanation": "It's the linearization at \\(x = 0\\): \\(\\ln(1-0) = 0\\) and the derivative there is \\(-1\\). Each factor in the product has \\(x = i/N\\), which is small when \\(k\\) is much less than \\(N\\)."
+  },
+  {
+    "id": "q4", "type": "numeric",
+    "prompt": "An attacker wants a collision in a hash with 256-bit output by trying random inputs. About \\(2^x\\) hashes are needed. What is \\(x\\)?",
+    "correct": 128,
+    "explanation": "The birthday bound is \\(\\sqrt{2^{256}} = 2^{128}\\). That's why SHA-256 offers 128-bit collision security."
+  },
+  {
+    "id": "q5", "type": "numeric",
+    "prompt": "You want a hash with 192-bit collision security. How many output bits does it need, at minimum?",
+    "correct": 384,
+    "explanation": "The birthday bound is \\(2^{b/2}\\), so \\(b/2 = 192\\) gives \\(b = 384\\). That's SHA-384, used in one of the TLS 1.3 cipher suites."
+  },
+  {
+    "id": "q6", "type": "mc",
+    "prompt": "Why can't a plain SHA-256 hash, sent alongside a message, stop an attacker from changing the message?",
+    "choices": ["Because SHA-256 collisions are easy to find", "Because the attacker can compute the hash of its altered message itself: no secret is needed", "Because the hash is encrypted", "It can: the server would notice the change"],
+    "correct": 1,
+    "explanation": "SHA-256 is public and keyless. The attacker doesn't need a collision; it just replaces both the message and the hash. A MAC needs the shared key, which the attacker doesn't have."
+  },
+  {
+    "id": "q7", "type": "mc",
+    "prompt": "What is HKDF's job in TLS 1.3?",
+    "choices": ["To encrypt the web page", "To sign the certificate", "To turn the single Diffie–Hellman shared secret into several independent, uniformly random keys", "To find collisions"],
+    "correct": 2,
+    "explanation": "HKDF extracts a uniformly random key from the shared secret, then expands it with a different label for each purpose: traffic keys in each direction, Finished keys and so on."
+  }
+]
+    </script>
+  </section>
+
+  <nav class="lesson-footer" id="lesson-footer" aria-label="Lesson navigation"></nav>
+</main>
+
+<script src="../../assets/vendor/katex/katex.min.js"></script>
+<script src="../../assets/vendor/katex/auto-render.min.js"></script>
+<script src="../../assets/js/core.js"></script>
+<script src="../../assets/js/lib/sha256.js"></script>
+<script src="../../assets/js/lib/hmac.js"></script>
+<script src="../../assets/js/widgets/birthday.js"></script>
+<script src="../../assets/js/widgets/hmac-demo.js"></script>
+</body>
+</html>

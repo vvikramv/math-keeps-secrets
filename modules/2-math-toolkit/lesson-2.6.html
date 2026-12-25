@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>2.6 Easy problems and hard problems · The Math That Keeps Secrets</title>
+  <link rel="stylesheet" href="../../assets/vendor/katex/katex.min.css">
+  <link rel="stylesheet" href="../../assets/css/style.css">
+</head>
+<body data-root="../../" data-lesson="2.6">
+
+<header class="site-header">
+  <div class="inner">
+    <a class="brand" href="../../index.html">The Math That Keeps Secrets</a>
+    <span class="crumb">Module 2 · The math toolkit</span>
+  </div>
+</header>
+
+<main>
+  <p class="eyebrow">Lesson 2.6</p>
+  <h1>Easy problems and hard problems</h1>
+  <p class="lede">Throughout this module, some calculations have been called "easy" and others "infeasible". This lesson makes those words precise, using the growth rates you know from calculus, and then collects the module into one table: the one-way functions and trapdoors that the rest of the course is built on.</p>
+
+  <aside class="callout objectives">
+    <span class="callout-title">By the end of this lesson you can</span>
+    <ul>
+      <li>measure the cost of an algorithm as a function of the number of digits (bits) in its input;</li>
+      <li>distinguish polynomial growth (feasible) from exponential growth (infeasible), and justify it with a limit;</li>
+      <li>estimate how long a brute-force search over \(2^b\) keys takes;</li>
+      <li>classify each problem from this module as easy or (believed) hard, and say which hard problems have a trapdoor.</li>
+    </ul>
+  </aside>
+
+  <h2>Measure by digits, not by size</h2>
+  <p>A cryptographic number is described by its <strong>length</strong>: how many binary digits (bits) it has. A 2048-bit number is about \(2^{2048}\), roughly 617 decimal digits. The question is always: <em>as the length \(b\) grows, how does the work grow?</em></p>
+  <p>You've already met both kinds of answer:</p>
+  <ul>
+    <li><strong>Euclid's algorithm</strong> (Lesson 2.2) needs at most about \(2b\) divisions. Double the length, double the work.</li>
+    <li><strong>Trying every exponent</strong> to undo \(g^x \bmod p\) (Lesson 2.1) needs up to \(p \approx 2^b\) tries. Add <em>one</em> bit, double the work.</li>
+  </ul>
+
+  <aside class="callout definition">
+    <span class="callout-title">Definition (informal)</span>
+    <p>An algorithm runs in <strong>polynomial time</strong> if its number of steps is at most a constant times \(b^k\) for some fixed power \(k\), where \(b\) is the input length. It runs in <strong>exponential time</strong> if its number of steps grows like \(c^b\) for some constant \(c \gt 1\).</p>
+    <p>Cryptographers call a problem <strong>easy</strong> if it has a polynomial-time algorithm, and <strong>hard</strong> if every known algorithm takes far more than polynomial time.</p>
+  </aside>
+
+  <h2>Why the dividing line is where it is</h2>
+  <p>Here is the time for \(b^3\) steps and for \(2^b\) steps, on a computer doing \(10^9\) steps per second:</p>
+
+  <table>
+    <thead><tr><th class="num">Length \(b\)</th><th class="num">\(b^3\) steps</th><th class="num">time</th><th class="num">\(2^b\) steps</th><th class="num">time</th></tr></thead>
+    <tbody>
+      <tr><td class="num">32</td><td class="num">32,768</td><td class="num">33 microseconds</td><td class="num">\(4.3 \times 10^{9}\)</td><td class="num">4.3 seconds</td></tr>
+      <tr><td class="num">64</td><td class="num">262,144</td><td class="num">0.3 milliseconds</td><td class="num">\(1.8 \times 10^{19}\)</td><td class="num">585 years</td></tr>
+      <tr><td class="num">128</td><td class="num">2,097,152</td><td class="num">2 milliseconds</td><td class="num">\(3.4 \times 10^{38}\)</td><td class="num">\(1.1 \times 10^{22}\) years</td></tr>
+      <tr><td class="num">256</td><td class="num">16,777,216</td><td class="num">17 milliseconds</td><td class="num">\(1.2 \times 10^{77}\)</td><td class="num">\(3.7 \times 10^{60}\) years</td></tr>
+    </tbody>
+  </table>
+
+  <p>For small \(b\), \(b^3\) and \(2^b\) are comparable: at \(b = 9\), \(b^3 = 729\) is actually bigger than \(2^9 = 512\). But exponential growth always wins in the end, and by \(b = 128\) the gap is beyond any physical meaning. The age of the universe is about \(1.4 \times 10^{10}\) years.</p>
+
+  <aside class="callout definition">
+    <span class="callout-title">From calculus</span>
+    <p>For every fixed power \(k\),</p>
+    \[ \lim_{b \to \infty} \frac{2^b}{b^k} = \infty. \]
+    <p>Exponential growth beats every polynomial, no matter how large the power.</p>
+  </aside>
+
+  <details class="proof">
+    <summary>Show me the proof (L'Hôpital's rule)</summary>
+    <div class="proof-body">
+      <p>Both \(2^b\) and \(b^k\) tend to infinity, so apply L'Hôpital's rule. Differentiating top and bottom gives \(\dfrac{2^b \ln 2}{k\, b^{k-1}}\). Each application multiplies the top by \(\ln 2\) and lowers the power on the bottom by one. After \(k\) applications,</p>
+      \[ \lim_{b \to \infty} \frac{2^b}{b^k} = \lim_{b \to \infty} \frac{2^b (\ln 2)^k}{k!} = \infty, \]
+      <p>because the bottom is now a constant. <span class="qed">∎</span></p>
+    </div>
+  </details>
+
+  <p>There is a second reason the line is drawn here: it survives faster computers. If computers get 1,000 times faster, a polynomial algorithm handles much longer inputs (with \(b^3\), ten times longer). An exponential search only gains about 10 bits, because \(2^{10} \approx 1000\). <strong>Every doubling of computer speed is cancelled by adding one bit to the key.</strong></p>
+
+  <h2>Brute force against a key</h2>
+  <p>A key of \(b\) random bits has \(2^b\) possible values. With no shortcut, an attacker must try them one by one. The figure below shows how long that takes, on a logarithmic time scale.</p>
+
+  <figure class="widget">
+    <div class="brute-force" data-bits="56"></div>
+    <figcaption><strong>Figure 2.7</strong> · Time to try every key of a given length. Each tick on the axis is \(10^{10}\) times the one before. Try 56 bits, then 128, then 256, and change the attacker.</figcaption>
+  </figure>
+
+  <p>The 56-bit keys of the old DES cipher fall within days to a dedicated machine, and a purpose-built one did exactly that in 1998. Modern ciphers use 128 or 256 bits. Even at \(10^{21}\) keys per second, roughly the combined rate of all the Bitcoin mining hardware on Earth, \(2^{128}\) keys take about as long as the universe has existed. (This assumes no better attack than trying every key; for well-studied ciphers like AES, none is known that does meaningfully better.)</p>
+
+
+  <h2>The module in one table</h2>
+  <p>Here is every problem from Module 2, sorted. "Easy" means a polynomial-time method is known.</p>
+
+  <table>
+    <thead><tr><th>Easy</th><th>Lesson</th><th>Believed hard</th><th>Best attack you've seen</th></tr></thead>
+    <tbody>
+      <tr><td>multiply two primes \(p \cdot q\)</td><td>—</td><td>factor \(n = pq\)</td><td>trial division: up to \(\sqrt n \approx 2^{b/2}\) tries</td></tr>
+      <tr><td>compute \(g^x \bmod p\)</td><td>2.4</td><td>find \(x\) from \(g^x \bmod p\) (discrete log)</td><td>try every \(x\): up to \(2^b\) tries</td></tr>
+      <tr><td>\(\gcd(a, b)\)</td><td>2.2</td><td colspan="2" class="muted">(easy in both directions)</td></tr>
+      <tr><td>inverse of \(a\) mod \(n\)</td><td>2.3</td><td colspan="2" class="muted">(easy, given \(n\))</td></tr>
+      <tr><td>test whether \(n\) is prime</td><td>2.5</td><td colspan="2" class="muted">(easy, without factoring)</td></tr>
+    </tbody>
+  </table>
+
+  <p>The first two rows are <strong>one-way functions</strong>: easy across, hard back. Exponentiation mod \(n\) with RSA's exponent \(e\) is a <strong>trapdoor</strong> one-way function: hard to undo, unless you know the factors of \(n\), which give \(\varphi(n)\) and then the private exponent \(d\) (Lesson 2.5).</p>
+
+  <aside class="callout simplification">
+    <span class="callout-title">Simplification: the real attacks are cleverer</span>
+    <p>Trial division is the simplest factoring method, not the best. The best known method for large numbers, the <em>number field sieve</em>, is much faster than \(2^{b/2}\), though still slower than any polynomial. The same goes for discrete logarithms. That is why an RSA key needs about 3072 bits to be as strong as a 128-bit symmetric key: the extra length compensates for the clever attacks. It is also why the elliptic curves of Lesson 3.2, where those clever attacks don't work, can use much shorter keys.</p>
+  </aside>
+
+
+  <aside class="callout sidebar">
+    <span class="callout-title">Is "hard" proved?</span>
+    <p>No. Nobody has proved that factoring or discrete logarithms have no polynomial-time algorithm. A proof would automatically settle the famous <strong>P versus NP</strong> problem, one of the Clay Mathematics Institute's million-dollar Millennium Prize Problems, so nobody expects one soon. Modern cryptography rests on problems that the best mathematicians have attacked for decades without success. And there is a known exception: a large enough <em>quantum</em> computer could solve both factoring and discrete logarithms in polynomial time. That is the subject of Module 4.</p>
+  </aside>
+
+
+  <aside class="callout math-link">
+    <span class="callout-title">Math Link: Module 2 in one sentence</span>
+    <p>Modular arithmetic lets us build functions that are <strong>polynomial-time forwards and, as far as anyone knows, exponential-time backwards</strong>, and some of them have a trapdoor that makes the backward direction easy for whoever holds a secret. Every lock in HTTPS, the subject of Module 3, is one of these functions. The difference between \(b^3\) and \(2^b\) is the difference between a padlock that opens in milliseconds for you and one that outlasts the universe for anyone else.</p>
+  </aside>
+
+  <section class="quiz" data-quiz-id="2.6" aria-labelledby="quiz-heading">
+    <h2 id="quiz-heading">Check your understanding</h2>
+    <p>Your first answer to each question is the one that counts. Each answer shows an explanation, so read it even when you're right.</p>
+    <script type="application/json" class="quiz-data">
+[
+  {
+    "id": "q1", "type": "numeric",
+    "prompt": "A brute-force search must try every key. By what factor does the work grow if the key gets 10 bits longer?",
+    "correct": 1024,
+    "explanation": "Each extra bit doubles the number of keys, so 10 extra bits multiply it by \\(2^{10} = 1024\\)."
+  },
+  {
+    "id": "q2", "type": "numeric",
+    "prompt": "Attackers' computers become about 1,000 times faster. Roughly how many bits must be added to a key to keep a brute-force search taking just as long?",
+    "correct": 10,
+    "explanation": "\\(2^{10} = 1024 \\approx 1000\\), so 10 extra bits cancel a thousandfold speed-up."
+  },
+  {
+    "id": "q3", "type": "mc",
+    "prompt": "As \\(b \\to \\infty\\), which of these grows fastest?",
+    "choices": ["\\(b^{100}\\)", "\\(2^b\\)", "\\(1000\\, b^3\\)", "\\(b^2 \\log_2 b\\)"],
+    "correct": 1,
+    "explanation": "\\(2^b\\) is exponential, and \\(2^b / b^k \\to \\infty\\) for every fixed \\(k\\), including \\(k = 100\\). The other three are polynomial (or slower). For small \\(b\\), \\(b^{100}\\) is much bigger, but \\(2^b\\) overtakes it for good once \\(b\\) passes about 1000."
+  },
+  {
+    "id": "q4", "type": "mc",
+    "prompt": "Which of these tasks is believed to be infeasible for 600-digit numbers?",
+    "choices": [
+      "Multiplying two 300-digit primes.",
+      "Computing the gcd of two 600-digit numbers.",
+      "Computing \\(g^x \\bmod p\\) for a 600-digit \\(p\\) and \\(x\\).",
+      "Finding the two prime factors of a 600-digit number."
+    ],
+    "correct": 3,
+    "explanation": "The first three take polynomial time: school multiplication, Euclid's algorithm (Lesson 2.2) and square-and-multiply (Lesson 2.4). Factoring has no known polynomial-time method."
+  },
+  {
+    "id": "q5", "type": "numeric",
+    "prompt": "Trial division tests possible factors up to \\(\\sqrt{N}\\). For \\(N \\approx 10^{40}\\), that is about \\(10^{k}\\) candidates. What is \\(k\\)?",
+    "correct": 20,
+    "explanation": "\\(\\sqrt{10^{40}} = 10^{20}\\). At \\(10^9\\) divisions per second that is \\(10^{11}\\) seconds, over 3,000 years, and \\(10^{40}\\) is only a 41-digit number. RSA numbers have over 600 digits."
+  },
+  {
+    "id": "q6", "type": "mc",
+    "prompt": "Use Figure 2.7. At \\(10^{21}\\) keys per second, about how long does it take to try every 128-bit key?",
+    "choices": ["About a day", "About a century", "About the age of the universe", "About \\(10^{60}\\) years"],
+    "correct": 2,
+    "explanation": "\\(2^{128} \\approx 3.4 \\times 10^{38}\\) keys at \\(10^{21}\\) per second is \\(3.4 \\times 10^{17}\\) seconds, about \\(1.1 \\times 10^{10}\\) years. The universe is about \\(1.4 \\times 10^{10}\\) years old. And that is with every Bitcoin miner on Earth working on one key."
+  },
+  {
+    "id": "q7", "type": "mc",
+    "prompt": "A 128-bit symmetric key is considered about as strong as a 3072-bit RSA key. Why does RSA need so many more bits?",
+    "choices": [
+      "RSA keys are stored less securely, so they need extra length.",
+      "Factoring has attacks much faster than trying every possibility, so RSA needs a longer key to stay out of reach.",
+      "RSA uses decimal digits rather than bits.",
+      "Longer keys make RSA faster."
+    ],
+    "correct": 1,
+    "explanation": "For a good symmetric cipher, the best known attack is close to trying all \\(2^{128}\\) keys. For RSA, the number field sieve is far faster than trying all possibilities, so the number must be much longer before the best attack reaches the same \\(2^{128}\\)-ish cost."
+  }
+]
+    </script>
+  </section>
+
+  <nav class="lesson-footer" id="lesson-footer" aria-label="Lesson navigation"></nav>
+</main>
+
+<script src="../../assets/vendor/katex/katex.min.js"></script>
+<script src="../../assets/vendor/katex/auto-render.min.js"></script>
+<script src="../../assets/js/core.js"></script>
+<script src="../../assets/js/widgets/brute-force.js"></script>
+</body>
+</html>

@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>5.5 Migrating the internet · The Math That Keeps Secrets</title>
+  <link rel="stylesheet" href="../../assets/vendor/katex/katex.min.css">
+  <link rel="stylesheet" href="../../assets/css/style.css">
+</head>
+<body data-root="../../" data-lesson="5.5">
+
+<header class="site-header">
+  <div class="inner">
+    <a class="brand" href="../../index.html">The Math That Keeps Secrets</a>
+    <span class="crumb">Module 5 · Post-quantum cryptography</span>
+  </div>
+</header>
+
+<main>
+  <p class="eyebrow">Lesson 5.5</p>
+  <h1>Migrating the internet</h1>
+  <p class="lede">The mathematics is ready. Now billions of devices, built over decades by thousands of companies, must actually switch. This last lesson of Module 5 is about the engineering: why migration takes years, why key exchange was the easy part, and why bigger signatures make certificates the hard part.</p>
+
+  <aside class="callout objectives">
+    <span class="callout-title">By the end of this lesson you can</span>
+    <ul>
+      <li>explain why replacing cryptography takes years, and the usual order of steps;</li>
+      <li>define crypto-agility and show how TLS's negotiation provides it;</li>
+      <li>estimate how post-quantum signatures change the size of a handshake, and why that matters. <strong>This is the most important objective.</strong></li>
+    </ul>
+  </aside>
+
+  <h2>Why it takes years</h2>
+  <p>Public-key cryptography isn't in one place. It's in web browsers and servers, but also in phones, laptops and their operating systems; VPNs; the SSH connections programmers use; messaging apps; software updates; bank cards and payment terminals; cars, medical devices and industrial controllers; and satellites. Some of these can be updated overnight. Others have cryptography fixed in hardware, or run for decades without updates, or are certified under rules that take years to change.</p>
+  <p>History shows the scale. SHA-1 was shown to be weak in 2005, but browsers only stopped trusting SHA-1 certificates in 2017, the same year a real collision was published (Lesson 1.4). That was a <em>single</em> hash function in one part of the system. This is Mosca's \(y\), the migration time, from Lesson 4.4, and it's why the work started years before any quantum computer exists.</p>
+
+
+  <h2>The order of work</h2>
+  <ol>
+    <li><strong>Inventory.</strong> Find every place an organization uses public-key cryptography, often the hardest step, since much of it is buried inside other products.</li>
+    <li><strong>Prioritize</strong> with Mosca's inequality: data that must stay secret longest, and key exchange (which can be harvested) before signatures.</li>
+    <li><strong>Deploy hybrids</strong> first, so nothing gets weaker even if a new algorithm has a flaw (Lesson 5.4).</li>
+    <li><strong>Replace signatures and certificates</strong>, the slowest part, because the whole chain of trust has to change together.</li>
+    <li><strong>Retire</strong> the old algorithms once nothing depends on them.</li>
+  </ol>
+
+  <h2>Crypto-agility</h2>
+  <p>A system is <strong>crypto-agile</strong> if its algorithms can be swapped by updating software or configuration, without redesigning the system. TLS is a good example. In ClientHello, your browser lists the key exchanges and ciphers it supports, and the server picks one (Lesson 3.0). Adding X25519MLKEM768 meant adding one entry to that list on both sides; old servers that didn't recognize it simply picked X25519 as before. That's why key exchange on the web moved so fast.</p>
+  <p>Systems without this flexibility, such as a device that only knows RSA and can't be updated, have to be replaced. A major lesson of the migration is to design every new system so that its next migration will be easier.</p>
+
+  <aside class="callout sidebar">
+    <span class="callout-title">When the network gets in the way</span>
+    <p>Some networks contain old equipment that inspects traffic and assumes a ClientHello fits in one packet. When browsers began sending the 1,216-byte hybrid key share, a few such boxes broke connections. The fix was in the boxes, not the cryptography, but it slowed the rollout. Engineers call this <em>ossification</em>: when the internet's own equipment comes to rely on details that were never promised, those details become hard to change.</p>
+  </aside>
+
+  <h2>The size problem</h2>
+  <p>Key exchange adds about 2 kilobytes to a handshake, which is fine. Signatures are harder. A TLS server sends a certificate chain, normally two certificates, each containing a public key and a signature, plus the CertificateVerify signature. Switching every one of those from ECDSA to ML-DSA multiplies their size by about 30. Explore it in Figure 5.5.</p>
+
+  <figure class="widget">
+    <div class="tls-size"></div>
+    <figcaption><strong>Figure 5.5</strong> · Roughly how many bytes the server sends in its first reply, by algorithm. The dashed red line is about how much a server can send before it must wait for the browser to acknowledge (a typical starting window of 10 packets). Try the hybrid key exchange with ECDSA, then ML-DSA-44, ML-DSA-65 and SLH-DSA.</figcaption>
+  </figure>
+
+  <p>With today's certificates plus hybrid key exchange, the server's reply is about 2.6 kilobytes. With ML-DSA-44 certificates it grows to about 12 kilobytes, which still fits in the first round trip. With ML-DSA-65 or SLH-DSA it doesn't, and every new connection would need an extra round trip: a delay of tens of milliseconds, repeated billions of times a day. That's why post-quantum certificates on the public web are still being worked out. Ideas being explored include shorter chains, smaller signature schemes such as FN-DSA, and new ways of proving a server's identity that send fewer signatures.</p>
+
+
+  <h2>Where things stand</h2>
+  <p>As of 2026, the picture is uneven, which is normal for a migration:</p>
+  <ul>
+    <li><strong>Key exchange on the web:</strong> largely done for up-to-date browsers and large websites, using hybrids.</li>
+    <li><strong>Messaging and remote access:</strong> Signal and Apple's iMessage added post-quantum key exchange in 2023–2024, and OpenSSH, used to log in to remote computers, uses a hybrid by default.</li>
+    <li><strong>Certificates and signatures:</strong> standards exist, but the public web still uses RSA and ECDSA certificates. This is the next big step.</li>
+    <li><strong>Long-lived devices and older systems:</strong> the slowest of all, and the reason governments have set deadlines (Lesson 4.4).</li>
+  </ul>
+
+
+  <aside class="callout math-link">
+    <span class="callout-title">Math Link</span>
+    <p>Migration is engineering, but the mathematics sets its terms. Lattice problems are only hard in hundreds of dimensions, so keys and signatures carry hundreds of numbers instead of one, and they're measured in kilobytes, not bytes. Hash-based signatures are the most conservative, but they pay in size for relying on nothing but one-wayness. And the hybrid principle, "secure if either problem is hard", lets the internet switch without betting everything on mathematics that is only a few years into its public testing.</p>
+  </aside>
+
+  <section class="quiz" data-quiz-id="5.5" aria-labelledby="quiz-heading">
+    <h2 id="quiz-heading">Check your understanding</h2>
+    <p>Your first answer to each question is the one that counts. Each answer shows an explanation, so read it even when you're right.</p>
+    <script type="application/json" class="quiz-data">
+[
+  {
+    "id": "q1", "type": "mc",
+    "prompt": "What does it mean for a system to be crypto-agile?",
+    "choices": ["It uses the fastest algorithm available", "Its algorithms can be replaced by updating software or configuration, without redesigning it", "It uses several algorithms at once", "It changes its keys every second"],
+    "correct": 1,
+    "explanation": "TLS is agile because the two sides negotiate which algorithms to use. That's why adding a post-quantum key exchange was a matter of adding an option."
+  },
+  {
+    "id": "q2", "type": "numeric",
+    "prompt": "A server's first reply is 16,087 bytes, and each packet carries 1,460 bytes. How many packets does it need? (Round up.)",
+    "correct": 12,
+    "explanation": "\\(16087 / 1460 \\approx 11.02\\), so 12 packets. That's more than the usual starting window of 10, so the handshake needs an extra round trip."
+  },
+  {
+    "id": "q3", "type": "numeric",
+    "prompt": "A certificate chain has two certificates, each with one ML-DSA-44 signature (2,420 bytes), plus a CertificateVerify signature of the same size. How many bytes of signatures is that in total?",
+    "correct": 7260,
+    "explanation": "\\(3 \\times 2420 = 7260\\) bytes, compared with \\(3 \\times 64 = 192\\) bytes for ECDSA."
+  },
+  {
+    "id": "q4", "type": "mc",
+    "prompt": "Why did the web switch key exchange to post-quantum before certificates?",
+    "choices": ["Because certificates don't use public-key cryptography", "Because key exchange can be harvested now and decrypted later, and it changes with one negotiated option, while certificates need the whole chain of trust to change and are much larger", "Because certificates are already quantum-safe", "Because key exchange is less important"],
+    "correct": 1,
+    "explanation": "Urgency (harvest now, decrypt later) and ease (negotiation) both favoured key exchange. Certificates involve certificate authorities, browsers and servers changing together, and the size problem of Figure 5.5."
+  },
+  {
+    "id": "q5", "type": "mc",
+    "prompt": "SHA-1 was shown to be weak in 2005 and browsers stopped accepting SHA-1 certificates in 2017. What does this suggest about the post-quantum migration?",
+    "choices": ["It will take a few weeks", "It's likely to take many years, so it has to start well before a quantum computer exists", "It won't be necessary", "It will be finished by the time the standards are published"],
+    "correct": 1,
+    "explanation": "Even one hash function took over a decade to retire. That's the \\(y\\) in Mosca's inequality, and why the work began in the 2020s."
+  },
+  {
+    "id": "q6", "type": "mc",
+    "prompt": "A factory controller can only use RSA and its software can't be updated. What's the realistic plan?",
+    "choices": ["Nothing: it's safe", "Replace or isolate the device on a schedule set by how long its data and commands must stay secure", "Use a longer RSA key", "Switch it to AES"],
+    "correct": 1,
+    "explanation": "Without crypto-agility, the only options are replacement or isolation behind a system that can be upgraded. Longer RSA keys don't help against Shor's algorithm."
+  }
+]
+    </script>
+  </section>
+
+  <nav class="lesson-footer" id="lesson-footer" aria-label="Lesson navigation"></nav>
+</main>
+
+<script src="../../assets/vendor/katex/katex.min.js"></script>
+<script src="../../assets/vendor/katex/auto-render.min.js"></script>
+<script src="../../assets/js/core.js"></script>
+<script src="../../assets/js/widgets/tls-size.js"></script>
+</body>
+</html>

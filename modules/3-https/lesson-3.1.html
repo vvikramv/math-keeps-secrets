@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>3.1 Agreeing on a secret in public: Diffie–Hellman · The Math That Keeps Secrets</title>
+  <link rel="stylesheet" href="../../assets/vendor/katex/katex.min.css">
+  <link rel="stylesheet" href="../../assets/css/style.css">
+</head>
+<body data-root="../../" data-lesson="3.1">
+
+<header class="site-header">
+  <div class="inner">
+    <a class="brand" href="../../index.html">The Math That Keeps Secrets</a>
+    <span class="crumb">Module 3 · Dissecting HTTPS</span>
+  </div>
+</header>
+
+<main>
+  <p class="eyebrow">Lesson 3.1</p>
+  <h1>Agreeing on a secret in public: Diffie–Hellman</h1>
+  <p class="lede">You and a server you've never contacted exchange two numbers in full view of the eavesdropper. Afterwards you both know a secret number and the eavesdropper doesn't. It sounds impossible. It takes one line of algebra from Lesson 2.1 and one hard problem.</p>
+
+  <aside class="callout objectives">
+    <span class="callout-title">By the end of this lesson you can</span>
+    <ul>
+      <li>carry out a Diffie–Hellman key exchange by hand with small numbers;</li>
+      <li>explain why both sides end up with the same secret;</li>
+      <li>state the discrete logarithm problem and explain why the eavesdropper needs to solve it;</li>
+      <li>explain why Diffie–Hellman alone can't stop an attacker who changes messages, and what fixes that;</li>
+      <li>explain forward secrecy.</li>
+    </ul>
+  </aside>
+
+  <h2>An analogy: mixing paint</h2>
+  <p>Picture the exchange with paint. Mixing two colours is easy, and separating a mixture back into its colours is, for practical purposes, impossible.</p>
+  <ol>
+    <li>You and the server agree, in public, on a starting colour: yellow.</li>
+    <li>You each choose a secret colour and keep it. You mix yours into a pot of yellow; the server mixes its secret into another pot of yellow.</li>
+    <li>You swap pots, in public. The eavesdropper sees both mixtures.</li>
+    <li>You add your secret colour to the server's pot. The server adds its secret colour to yours.</li>
+  </ol>
+  <p>Both pots now contain yellow + your secret + the server's secret, so they're the same colour. The eavesdropper has yellow and the two half-mixtures, but to make the final colour it would need to un-mix one of them to get a secret colour out. That's the hard step.</p>
+
+  <aside class="callout simplification">
+    <span class="callout-title">Simplification</span>
+    <p>Real paint isn't a perfect analogy: you could mix the eavesdropper's two pots together, but that gives yellow + yellow + both secrets, a different colour. The mathematics below has the same property: combining the two public values doesn't give the secret.</p>
+  </aside>
+
+  <h2>The real version</h2>
+  <p>Replace "colour" with "number" and "mixing" with exponentiation mod a prime.</p>
+  <aside class="callout definition">
+    <span class="callout-title">Diffie–Hellman key exchange</span>
+    <ol>
+      <li><strong>Public settings.</strong> A large prime \(p\) and a number \(g\), known to everyone, including the eavesdropper.</li>
+      <li><strong>Secrets.</strong> You choose a secret number \(a\). The server chooses a secret number \(b\).</li>
+      <li><strong>Public values.</strong> You send \(A = g^a \bmod p\). The server sends \(B = g^b \bmod p\).</li>
+      <li><strong>Shared secret.</strong> You compute \(B^a \bmod p\). The server computes \(A^b \bmod p\). These are equal.</li>
+    </ol>
+  </aside>
+  <p>Why equal? Both are \(g^{ab} \bmod p\):</p>
+  \[ B^a \equiv \left(g^b\right)^a = g^{ab} = \left(g^a\right)^b \equiv A^b \pmod p. \]
+  <p>The exponents multiply, and multiplication doesn't care about order. Reducing mod \(p\) along the way changes nothing, by the "reduce as you go" rule of Lesson 2.1.</p>
+
+  <details class="proof">
+    <summary>Show me the proof</summary>
+    <div class="proof-body">
+      <p>By definition, \(B \equiv g^b \pmod p\). Lesson 2.1 showed that congruences can be multiplied: if \(x \equiv y\) then \(x \cdot x \equiv y \cdot y\), and so on, so \(x^a \equiv y^a\) for any whole number \(a\). Applying this with \(x = B\) and \(y = g^b\):</p>
+      \[ B^a \equiv \left(g^b\right)^a = g^{ba} \pmod p. \]
+      <p>In exactly the same way, \(A^b \equiv (g^a)^b = g^{ab} \pmod p\). Since \(ab = ba\), the two results are congruent mod \(p\). Both are reduced to a number from 0 to \(p - 1\), and two such numbers that are congruent mod \(p\) are equal. <span class="qed">∎</span></p>
+    </div>
+  </details>
+
+  <h3>A small example</h3>
+  <p>Take \(p = 23\) and \(g = 5\). You choose \(a = 6\); the server chooses \(b = 15\).</p>
+  <ul>
+    <li>You send \(A = 5^6 \bmod 23 = 8\).</li>
+    <li>The server sends \(B = 5^{15} \bmod 23 = 19\).</li>
+    <li>You compute \(19^6 \bmod 23\). Square-and-multiply (Lesson 2.4): \(19^2 = 361 \equiv 16\), then \(19^4 \equiv 16^2 = 256 \equiv 3\), so \(19^6 = 19^4 \cdot 19^2 \equiv 3 \cdot 16 = 48 \equiv 2\).</li>
+    <li>The server computes \(8^{15} \bmod 23\), which also comes to \(2\).</li>
+  </ul>
+  <p>The shared secret is 2. The eavesdropper saw 23, 5, 8 and 19, and none of them is 2. Try it yourself in Figure 3.2, then switch to bigger primes.</p>
+
+  <figure class="widget">
+    <div class="dh" data-size="toy"></div>
+    <figcaption><strong>Figure 3.2</strong> · A Diffie–Hellman exchange. The dashed middle column is everything that crosses the network. The eavesdropper's button tries \(g^1, g^2, g^3, \dots\) until one equals \(A\). Try it with each size of prime.</figcaption>
+  </figure>
+
+  <h2>What the eavesdropper would have to do</h2>
+  <p>The eavesdropper knows \(p\), \(g\), \(A\) and \(B\). If it could recover your secret \(a\) from \(A = g^a \bmod p\), it could compute \(B^a\) just as you did. That reverse step has a name.</p>
+  <aside class="callout definition">
+    <span class="callout-title">The discrete logarithm problem</span>
+    <p>Given a prime \(p\), a number \(g\) and a value \(A\), find an exponent \(a\) with \(g^a \equiv A \pmod p\).</p>
+  </aside>
+  <p>Lesson 2.1 met this problem already: modular powers jump around with no visible order, so there's nothing like bisection to home in on \(a\). For \(p = 23\) the eavesdropper can simply list the powers of 5:</p>
+  <table class="step-table">
+    <thead><tr><th>\(k\)</th><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td><td>7</td><td>8</td><td>9</td><td>10</td><td>11</td></tr></thead>
+    <tbody>
+      <tr><th>\(5^k \bmod 23\)</th><td>5</td><td>2</td><td>10</td><td>4</td><td>20</td><td class="rem">8</td><td>17</td><td>16</td><td>11</td><td>9</td><td>22</td></tr>
+    </tbody>
+  </table>
+  <p>The value 8 appears at \(k = 6\), so \(a = 6\). With 22 possibilities that's instant. The table continues through \(k = 22\), where it reaches 1 and starts repeating, having taken every value from 1 to 22 exactly once. That's what it means for 5 to be a <strong>generator</strong> mod 23 (Lesson 2.1), and it matters: if \(g\) cycled back to 1 after only a few steps, \(A\) could take only a few values and the eavesdropper would have only a few exponents to try.</p>
+  <p>Now scale up. In Figure 3.2, the medium prime \(p = 2{,}147{,}483{,}647\) has about two billion possible exponents. The eavesdropper's search runs for minutes. The real prime has 617 digits. Listing powers is hopeless, by the arithmetic of Lesson 2.6. And notice the asymmetry: <em>you</em> compute \(g^a\) with at most about 4,000 multiplications using square-and-multiply, while the eavesdropper faces an exponential search.</p>
+
+  <aside class="callout simplification">
+    <span class="callout-title">Simplification: the real attacks are cleverer</span>
+    <p>Trying every exponent is the naive attack. There are much better ones for discrete logarithms mod a prime, closely related to the number field sieve for factoring mentioned in Lesson 2.6. They are why the prime has to be so large: a 2048-bit prime gives roughly the security of a 112-bit symmetric key, and 3072 bits gives about 128. Lesson 3.2 shows how elliptic curves avoid these attacks and get the same security from much smaller numbers.</p>
+  </aside>
+
+  <aside class="callout simplification">
+    <span class="callout-title">Simplification: the generator</span>
+    <p>For the real 2048-bit prime, the standard choice \(g = 2\) is not a generator in the full sense: its powers reach exactly half of the numbers from 1 to \(p - 1\). But the prime was built so that \(p = 2q + 1\) with \(q\) also prime, so that half has \(q\) elements, a 2047-bit prime number of them. That's just as hard to search, and it avoids a few small-cycle tricks.</p>
+  </aside>
+
+
+  <aside class="callout sidebar">
+    <span class="callout-title">Does the eavesdropper really need \(a\)?</span>
+    <p>Strictly, no. It needs \(g^{ab}\) from \(g^a\) and \(g^b\), which is called the <em>Diffie–Hellman problem</em>. Nobody knows a way to do that without, in effect, computing a discrete logarithm, but nobody has proved there isn't one. Cryptography is full of assumptions like this. They are trusted because the best mathematicians have tried hard to break them for decades, not because they're proven.</p>
+  </aside>
+
+  <h2>The catch: an attacker in the middle</h2>
+  <p>So far the eavesdropper only listens. Suppose instead it controls the Wi-Fi access point and can <em>change</em> messages. Then it can run the following attack.</p>
+  <ol>
+    <li>You send \(A\). The attacker blocks it and sends the server its own value \(M = g^m\) instead.</li>
+    <li>The server sends \(B\). The attacker blocks it and sends you \(M\).</li>
+    <li>You compute \(M^a\), thinking it's shared with the server. The server computes \(M^b\). The attacker, knowing \(m\), computes both.</li>
+  </ol>
+  <p>Now there are two keys, one with each side, and the attacker sits in the middle, decrypting everything you send, reading it, re-encrypting it and passing it on. Neither you nor the server notices. Nothing in the mathematics has failed: you did agree on a secret, just with the wrong party.</p>
+  <p>This is a failure of <strong>authentication</strong>, not confidentiality. Diffie–Hellman tells you nothing about <em>who</em> sent \(B\). The fix is for the server to <strong>sign</strong> its part of the conversation with a private key that the attacker doesn't have. That's the CertificateVerify message in Figure 3.1, and the subject of Lesson 3.3. Key exchange and authentication only work together.</p>
+
+  <h2>Fresh secrets every time</h2>
+  <p>In TLS 1.3 your browser and the server choose new secrets \(a\) and \(b\) for <em>every</em> connection, and delete them when it ends. This is called <strong>ephemeral</strong> Diffie–Hellman.</p>
+  <p>It gives a valuable property, <strong>forward secrecy</strong>. Suppose the eavesdropper records your encrypted session today, and next year steals the server's long-term private key (the one behind its certificate). It still can't decrypt the recording, because that key was only used to <em>sign</em>. The session key came from \(a\) and \(b\), and those no longer exist anywhere. Older versions of TLS allowed a method without this property, and TLS 1.3 removed it.</p>
+
+  <aside class="callout sidebar">
+    <span class="callout-title">What your browser actually uses</span>
+    <p>The arithmetic in this lesson, with powers mod a prime, is called <em>finite-field</em> Diffie–Hellman. TLS 1.3 still allows it, but nearly all connections today use the same idea with points on an elliptic curve instead of numbers mod \(p\) (Lesson 3.2), and many now add a post-quantum key exchange alongside it (Lesson 5.4). The structure is identical: public settings, secret numbers, public values, a shared secret.</p>
+  </aside>
+
+
+  <aside class="callout math-link">
+    <span class="callout-title">Math Link</span>
+    <p>Diffie–Hellman rests on two facts from Module 2. <strong>Exponents commute:</strong> \((g^a)^b = (g^b)^a\), so two people can each apply their own secret in either order and meet at the same number. <strong>The discrete logarithm is hard:</strong> \(g^a \bmod p\) is fast to compute (Lesson 2.4) but infeasible to reverse (Lesson 2.6), so the public values give the eavesdropper nothing it can use. The first fact lets you and the server in; the second keeps everyone else out.</p>
+  </aside>
+
+  <section class="quiz" data-quiz-id="3.1" aria-labelledby="quiz-heading">
+    <h2 id="quiz-heading">Check your understanding</h2>
+    <p>Your first answer to each question is the one that counts. Each answer shows an explanation, so read it even when you're right.</p>
+    <script type="application/json" class="quiz-data">
+[
+  {
+    "id": "q1", "type": "numeric",
+    "prompt": "With the public settings \\(p = 23\\) and \\(g = 5\\), you choose the secret \\(a = 3\\). What number do you send?",
+    "correct": 10,
+    "explanation": "\\(A = 5^3 \\bmod 23 = 125 \\bmod 23\\). Since \\(5 \\cdot 23 = 115\\), the remainder is \\(10\\)."
+  },
+  {
+    "id": "q2", "type": "numeric",
+    "prompt": "Continuing: the server sends \\(B = 19\\). With your secret \\(a = 3\\), what is the shared secret?",
+    "correct": 5,
+    "explanation": "Compute \\(19^3 \\bmod 23\\). First \\(19^2 = 361 \\equiv 16\\), then \\(16 \\cdot 19 = 304 = 13 \\cdot 23 + 5\\), so the secret is \\(5\\). The server, with \\(b = 15\\), gets the same value from \\(10^{15} \\bmod 23\\)."
+  },
+  {
+    "id": "q3", "type": "numeric",
+    "prompt": "You are the eavesdropper. With \\(p = 23\\) and \\(g = 5\\), you see someone send \\(A = 4\\). Use the table of powers in the lesson: what is their secret \\(a\\) (between 1 and 22)?",
+    "correct": 4,
+    "explanation": "The table shows \\(5^4 \\bmod 23 = 4\\), so \\(a = 4\\). That's the discrete logarithm of 4. With a 617-digit prime, there is no table to read."
+  },
+  {
+    "id": "q4", "type": "mc",
+    "prompt": "Why does \\(g\\) need to have a large order (take many different values before its powers return to 1)?",
+    "choices": ["So that \\(g^a\\) is fast to compute", "So that the public value \\(A\\) could come from many possible exponents, leaving the eavesdropper too many to try", "So that the two sides get the same secret", "It doesn't matter: any \\(g\\) works equally well"],
+    "correct": 1,
+    "explanation": "If the powers of \\(g\\) cycled after, say, 10 steps, then \\(A\\) would be one of only 10 values and the eavesdropper would find a matching exponent in at most 10 tries. Agreement works for any \\(g\\); security needs a large order."
+  },
+  {
+    "id": "q5", "type": "mc",
+    "prompt": "An attacker who can change messages replaces both public values with its own. Why doesn't the Diffie–Hellman mathematics detect this?",
+    "choices": ["Because the attacker solved the discrete logarithm problem", "Because the attacker's value \\(M\\) makes \\(B^a\\) and \\(A^b\\) differ, and nobody checks", "Because nothing in Diffie–Hellman says who sent a public value: it gives secrecy, not authentication", "Because the prime is too small"],
+    "correct": 2,
+    "explanation": "The attacker never solves a hard problem. It simply does two honest key exchanges, one with each side. Diffie–Hellman can't tell you who you agreed a key with. That's what the server's signature (Lesson 3.3) adds."
+  },
+  {
+    "id": "q6", "type": "mc",
+    "prompt": "An eavesdropper records your TLS 1.3 session today. Next year it steals the server's long-term private key. What can it do with the recording?",
+    "choices": ["Decrypt it, because the private key unlocks every session", "Nothing useful: the session key came from secrets \\(a\\) and \\(b\\) that were deleted when the session ended", "Decrypt only the server's replies", "Decrypt it, but only if the session was short"],
+    "correct": 1,
+    "explanation": "This is forward secrecy. The long-term key only signed the handshake. The session key depended on the ephemeral secrets, which no longer exist, so the recording stays encrypted. (Module 4 returns to this: a future quantum computer could solve the discrete logarithm from the recorded public values directly.)"
+  }
+]
+    </script>
+  </section>
+
+  <nav class="lesson-footer" id="lesson-footer" aria-label="Lesson navigation"></nav>
+</main>
+
+<script src="../../assets/vendor/katex/katex.min.js"></script>
+<script src="../../assets/vendor/katex/auto-render.min.js"></script>
+<script src="../../assets/js/core.js"></script>
+<script src="../../assets/js/widgets/dh.js"></script>
+</body>
+</html>

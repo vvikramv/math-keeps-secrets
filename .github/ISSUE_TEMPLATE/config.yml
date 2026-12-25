@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: No GitHub account? Use the feedback form
+    url: https://docs.google.com/forms/d/e/1FAIpQLSekJ5tOpqlKK5v-aTnbrqgjVy25iLG05DCyj3mShus-5F2oDg/viewform?usp=pp_url&entry.1405908667=general
+    about: Anonymous, no sign-in needed.
+  - name: Read the course
+    url: https://vvikramv.github.io/math-keeps-secrets/
+    about: The course itself.

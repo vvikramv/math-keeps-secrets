@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>5.4 The new standards · The Math That Keeps Secrets</title>
+  <link rel="stylesheet" href="../../assets/vendor/katex/katex.min.css">
+  <link rel="stylesheet" href="../../assets/css/style.css">
+</head>
+<body data-root="../../" data-lesson="5.4">
+
+<header class="site-header">
+  <div class="inner">
+    <a class="brand" href="../../index.html">The Math That Keeps Secrets</a>
+    <span class="crumb">Module 5 · Post-quantum cryptography</span>
+  </div>
+</header>
+
+<main>
+  <p class="eyebrow">Lesson 5.4</p>
+  <h1>The new standards</h1>
+  <p class="lede">In August 2024, after an eight-year public competition, the US National Institute of Standards and Technology published the first post-quantum standards. One replaces Diffie–Hellman; two replace RSA and ECDSA signatures. The key exchange is already running in hundreds of millions of browsers. This lesson tours the standards, shows how a signature can be built from nothing but a hash function, and explains the "hybrid" trick that lets the internet switch safely.</p>
+
+  <aside class="callout objectives">
+    <span class="callout-title">By the end of this lesson you can</span>
+    <ul>
+      <li>name the three 2024 standards, what each replaces, and the mathematics behind each;</li>
+      <li>build and verify a Lamport one-time signature, and explain why it must be used only once;</li>
+      <li>explain hybrid key exchange and why browsers use it. <strong>This is the most important objective.</strong></li>
+      <li>compare key and signature sizes with the algorithms they replace.</li>
+    </ul>
+  </aside>
+
+  <h2>Three standards</h2>
+  <table>
+    <thead><tr><th>Standard</th><th>Formerly</th><th>Replaces</th><th>Built on</th></tr></thead>
+    <tbody>
+      <tr><td><strong>ML-KEM</strong> (FIPS 203)</td><td>Kyber</td><td>Diffie–Hellman, ECDH</td><td>Module-LWE (Lesson 5.3)</td></tr>
+      <tr><td><strong>ML-DSA</strong> (FIPS 204)</td><td>Dilithium</td><td>RSA and ECDSA signatures</td><td>Module lattices</td></tr>
+      <tr><td><strong>SLH-DSA</strong> (FIPS 205)</td><td>SPHINCS+</td><td>RSA and ECDSA signatures</td><td>Only a hash function</td></tr>
+    </tbody>
+  </table>
+  <p>Two more are on the way: FN-DSA (formerly Falcon), a lattice signature with smaller signatures but trickier arithmetic, and HQC, a code-based key exchange chosen in 2025 as a backup in case lattices turn out weaker than believed. Having families built on different mathematics is deliberate insurance, a lesson from SIKE and Rainbow (Lesson 5.1).</p>
+
+
+  <h2>A signature from a hash function</h2>
+  <p>ML-DSA's internals are beyond this course, but the idea behind SLH-DSA is not, and it's beautiful. It needs nothing except a hash function like SHA-256, which (Lesson 4.3) a quantum computer only weakens.</p>
+  <p>Start with the <strong>Lamport signature</strong>, invented by Leslie Lamport in 1979. To sign an 8-bit value (real signatures use all 256 bits of a message's hash):</p>
+  <ol>
+    <li><strong>Private key:</strong> 16 random secrets, arranged as 8 pairs: one secret for "bit is 0" and one for "bit is 1", in each of 8 positions.</li>
+    <li><strong>Public key:</strong> the SHA-256 hash of each of the 16 secrets.</li>
+    <li><strong>Sign</strong> a message: take the first 8 bits of its hash. For each position, reveal the secret matching that bit. The signature is those 8 secrets.</li>
+    <li><strong>Verify:</strong> hash each revealed secret and check it matches the corresponding public value.</li>
+  </ol>
+  <p>Forging a signature for a different message would mean revealing secrets nobody has seen, that is, finding an input with a given SHA-256 hash: a preimage, which takes about \(2^{256}\) tries classically and \(2^{128}\) with Grover. The signature is exactly as strong as the hash function.</p>
+
+  <figure class="widget">
+    <div class="lamport"></div>
+    <figcaption><strong>Figure 5.4</strong> · A Lamport one-time signature (on 8 bits of the hash, to fit on screen). Sign a message and the matching secrets are revealed (blue). Then sign a second, different message with the same key, and press the attacker's button: rows where both secrets are now public (red) let the attacker sign messages you never signed.</figcaption>
+  </figure>
+
+  <p>The catch is in the name: <strong>one-time</strong>. Each signature reveals half the secrets. Every further signature with the same key exposes both secrets in more positions, and each fully exposed position halves the work of forging. For a real 256-bit key, one signature leaves an attacker about \(2^{256}\) work, two leave about \(2^{128}\), and four leave only about \(2^{32}\): forgery becomes easy after a handful of signatures. Figure 5.4's toy uses only 8 bits, so there the attacker succeeds almost at once.</p>
+  <p>SLH-DSA solves this by generating a huge number of one-time key pairs from a single seed and organizing their public keys into a <strong>Merkle tree</strong>: pairs of public keys are hashed together, then pairs of those hashes, and so on up to a single root hash. The root is the public key. Each signature uses a fresh one-time key and includes the short path of hashes that links it to the root. The price is size: an SLH-DSA signature is about 8 to 50 kilobytes.</p>
+
+
+  <aside class="callout simplification">
+    <span class="callout-title">Simplification</span>
+    <p>SLH-DSA uses improved one-time and "few-time" signatures (not raw Lamport), several layers of trees, and a way of picking keys that needs no record of which have been used. The essential idea is accurate: a many-time signature built from hash functions, trees and one-time keys.</p>
+  </aside>
+
+  <h2>How big are the new keys?</h2>
+  <p>The post-quantum algorithms are fast, often faster than RSA, but their keys and signatures are much larger. Sizes in bytes:</p>
+  <table>
+    <thead><tr><th>Algorithm</th><th>Type</th><th class="num">Public key</th><th class="num">Ciphertext or signature</th><th>Quantum-safe?</th></tr></thead>
+    <tbody>
+      <tr><td>X25519</td><td>Key exchange</td><td class="num">32</td><td class="num">32</td><td>No</td></tr>
+      <tr><td>ML-KEM-768</td><td>Key exchange</td><td class="num">1,184</td><td class="num">1,088</td><td>Yes</td></tr>
+      <tr><td>ECDSA (P-256)</td><td>Signature</td><td class="num">64</td><td class="num">64</td><td>No</td></tr>
+      <tr><td>RSA-2048</td><td>Signature</td><td class="num">256</td><td class="num">256</td><td>No</td></tr>
+      <tr><td>ML-DSA-44</td><td>Signature</td><td class="num">1,312</td><td class="num">2,420</td><td>Yes</td></tr>
+      <tr><td>ML-DSA-65</td><td>Signature</td><td class="num">1,952</td><td class="num">3,309</td><td>Yes</td></tr>
+      <tr><td>SLH-DSA-128s</td><td>Signature</td><td class="num">32</td><td class="num">7,856</td><td>Yes</td></tr>
+    </tbody>
+  </table>
+  <p>An ML-KEM key share is about 37 times larger than an X25519 one, and an ML-DSA signature about 38 times larger than an ECDSA one. For a single message that's still small, a few kilobytes. But a handshake has several of them, as Lesson 5.5 explains.</p>
+
+
+  <h2>Hybrid key exchange: belt and braces</h2>
+  <p>ML-KEM is new. Lattice problems have been studied for decades, but the specific scheme has had only a few years of intense attack, and SIKE showed that a scheme can look solid and still fall. Meanwhile X25519 has been studied far longer but would fall to a quantum computer. Which should a browser trust?</p>
+  <p>Both. In a <strong>hybrid</strong> key exchange, the browser sends an X25519 share <em>and</em> an ML-KEM share in ClientHello, the server answers both, and the two shared secrets are fed together into the key derivation (Lesson 3.5). An attacker must break <em>both</em> to learn the session key:</p>
+  <ul>
+    <li>A future quantum computer breaks X25519, but not ML-KEM.</li>
+    <li>A surprise classical attack on ML-KEM wouldn't touch X25519.</li>
+  </ul>
+  <p>The combination used on the web is called <strong>X25519MLKEM768</strong>. Its ClientHello share is \(32 + 1184 = 1216\) bytes. Chrome turned it on by default in 2024, and Firefox and major websites followed. If your browser is up to date, many of your HTTPS connections, quite possibly this one if you're reading it online, already use post-quantum key exchange.</p>
+
+  <aside class="callout sidebar">
+    <span class="callout-title">See it yourself</span>
+    <p>In Chrome or Edge, open the developer tools (F12), choose the <em>Privacy and security</em> (or <em>Security</em>) panel, and look at the connection details for a large site such as google.com or cloudflare.com: the key exchange is listed by name. If it says X25519MLKEM768, that connection is protected against harvest-now-decrypt-later.</p>
+  </aside>
+
+
+  <aside class="callout math-link">
+    <span class="callout-title">Math Link</span>
+    <p>The new standards keep the course's central idea and swap the hard problem underneath. ML-KEM and ML-DSA rest on noisy linear algebra in lattices; SLH-DSA rests on nothing but the one-wayness of a hash function, with a one-time signature (reveal a secret whose hash is public) multiplied up by a tree of hashes. The hybrid design is a piece of logic, not mathematics: if either hard problem holds, the key stays secret.</p>
+  </aside>
+
+  <section class="quiz" data-quiz-id="5.4" aria-labelledby="quiz-heading">
+    <h2 id="quiz-heading">Check your understanding</h2>
+    <p>Your first answer to each question is the one that counts. Each answer shows an explanation, so read it even when you're right.</p>
+    <script type="application/json" class="quiz-data">
+[
+  {
+    "id": "q1", "type": "mc",
+    "prompt": "Which 2024 standard replaces Diffie–Hellman key exchange?",
+    "choices": ["ML-DSA", "SLH-DSA", "ML-KEM", "SHA-256"],
+    "correct": 2,
+    "explanation": "ML-KEM (FIPS 203), formerly Kyber, is the key-encapsulation mechanism. ML-DSA and SLH-DSA are signature schemes."
+  },
+  {
+    "id": "q2", "type": "numeric",
+    "prompt": "A hybrid X25519MLKEM768 key share combines a 32-byte X25519 share with a 1,184-byte ML-KEM-768 share. How many bytes is the combined share?",
+    "correct": 1216,
+    "explanation": "\\(32 + 1184 = 1216\\) bytes, compared with 32 bytes for X25519 alone."
+  },
+  {
+    "id": "q3", "type": "numeric",
+    "prompt": "A Lamport signature for a full 256-bit hash needs one pair of secrets per bit. How many secrets are in the private key?",
+    "correct": 512,
+    "explanation": "256 positions × 2 secrets each = 512 secrets. The signature reveals 256 of them."
+  },
+  {
+    "id": "q4", "type": "mc",
+    "prompt": "Why can a Lamport key sign only one message safely?",
+    "choices": ["Because SHA-256 can only be used once", "Because each signature reveals secrets, and every further signature exposes both secrets in more positions, until an attacker can combine them to sign new messages", "Because the public key expires", "Because the signature is too large"],
+    "correct": 1,
+    "explanation": "Wherever two signed messages' bits differ, both secrets are exposed. For a real 256-bit key each fully exposed position halves the forging work, so after a few signatures forgery is cheap. Figure 5.4's 8-bit toy shows it in miniature."
+  },
+  {
+    "id": "q5", "type": "numeric",
+    "prompt": "An ML-DSA-44 signature is 2,420 bytes; an ECDSA signature is 64 bytes. About how many times larger is the ML-DSA signature? Round to the nearest whole number.",
+    "correct": 38,
+    "explanation": "\\(2420 / 64 \\approx 37.8\\), so about 38 times. A certificate chain contains several signatures, which is why size matters in Lesson 5.5."
+  },
+  {
+    "id": "q6", "type": "mc",
+    "prompt": "Why do browsers combine X25519 with ML-KEM instead of switching to ML-KEM alone?",
+    "choices": ["Because ML-KEM is too slow on its own", "So the key stays safe if either one is broken: X25519 by a quantum computer, or ML-KEM by an unexpected new attack", "Because X25519 is required by law", "Because ML-KEM can't produce a shared secret"],
+    "correct": 1,
+    "explanation": "The two shared secrets are combined in the key derivation, so an attacker must break both. It's insurance while ML-KEM earns the decades of trust that older systems have."
+  },
+  {
+    "id": "q7", "type": "mc",
+    "prompt": "What is the security of SLH-DSA based on?",
+    "choices": ["Factoring", "Lattice problems", "The security of its hash function", "Elliptic curves"],
+    "correct": 2,
+    "explanation": "SLH-DSA uses only hashing: one-time signatures joined by Merkle trees. That's why it's the most conservative choice, at the cost of large signatures."
+  }
+]
+    </script>
+  </section>
+
+  <nav class="lesson-footer" id="lesson-footer" aria-label="Lesson navigation"></nav>
+</main>
+
+<script src="../../assets/vendor/katex/katex.min.js"></script>
+<script src="../../assets/vendor/katex/auto-render.min.js"></script>
+<script src="../../assets/js/core.js"></script>
+<script src="../../assets/js/lib/sha256.js"></script>
+<script src="../../assets/js/widgets/lamport.js"></script>
+</body>
+</html>

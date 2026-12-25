@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>1.1 The security goals · The Math That Keeps Secrets</title>
+  <link rel="stylesheet" href="../../assets/vendor/katex/katex.min.css">
+  <link rel="stylesheet" href="../../assets/css/style.css">
+</head>
+<body data-root="../../" data-lesson="1.1">
+
+<header class="site-header">
+  <div class="inner">
+    <a class="brand" href="../../index.html">The Math That Keeps Secrets</a>
+    <span class="crumb">Module 1 · What is cryptography for?</span>
+  </div>
+</header>
+
+<main>
+  <p class="eyebrow">Lesson 1.1</p>
+  <h1>The security goals</h1>
+  <p class="lede">"Secure" means several different things, and each is protected by a different piece of mathematics. This lesson separates them.</p>
+
+  <aside class="callout objectives">
+    <span class="callout-title">By the end of this lesson you can</span>
+    <ul>
+      <li>name and define confidentiality, integrity and availability (the CIA triad), plus authentication and non-repudiation;</li>
+      <li>identify which goal an attack violates;</li>
+      <li>explain why encryption alone does not guarantee integrity or authentication;</li>
+      <li>name the kind of cryptographic tool that provides each goal.</li>
+    </ul>
+  </aside>
+
+  <h2>One transfer, five ways to fail</h2>
+  <p>You're on the Wi-Fi in an airport lounge. You open your bank's app and send $50 to a friend. Consider what could go wrong:</p>
+  <ol>
+    <li>Someone on the same network <strong>reads</strong> your password as it travels.</li>
+    <li>Someone <strong>changes</strong> the transfer in transit, making it $5,000 or changing the recipient.</li>
+    <li>The "bank" you connected to is actually a <strong>fake</strong> server run by the person controlling the Wi-Fi.</li>
+    <li>Next month, someone <strong>denies</strong> having sent a payment, and there's no way to prove who did.</li>
+    <li>The bank's servers are <strong>overwhelmed</strong> by junk traffic, and the app won't load at all.</li>
+  </ol>
+  <p>These are five different failures, and they correspond to five different security goals.</p>
+
+  <h2>The CIA triad</h2>
+  <p>The three core goals of information security are usually called the <strong>CIA triad</strong>. (The name has nothing to do with the intelligence agency.)</p>
+
+  <aside class="callout definition">
+    <span class="callout-title">Definitions</span>
+    <ul>
+      <li><strong>Confidentiality:</strong> only the intended parties can read the information. <em>Failure 1 violates this.</em></li>
+      <li><strong>Integrity:</strong> the information hasn't been altered, or, if it has, the change will be detected. <em>Failure 2.</em></li>
+      <li><strong>Availability:</strong> the information and services are there when they're needed. <em>Failure 5.</em></li>
+    </ul>
+  </aside>
+
+  <p>Two more goals matter just as much for cryptography:</p>
+  <aside class="callout definition">
+    <span class="callout-title">Definitions</span>
+    <ul>
+      <li><strong>Authentication:</strong> you can confirm who you're communicating with, or who created a message. <em>Failure 3.</em></li>
+      <li><strong>Non-repudiation:</strong> the creator of a message cannot later credibly deny having created it. <em>Failure 4.</em></li>
+    </ul>
+  </aside>
+
+  <h2>The goals are independent</h2>
+  <p>It's tempting to think that encrypting a message takes care of everything. It doesn't. Each goal can hold while another fails:</p>
+  <ul>
+    <li><strong>Confidential but not authenticated.</strong> In failure 3, your connection to the fake bank might be perfectly encrypted. Nobody else can read it, but you're sending your password to the wrong party. Encryption protects the channel; it doesn't tell you who's at the other end.</li>
+    <li><strong>Confidential but not intact.</strong> An attacker who can't read an encrypted message may still be able to alter it. With some ciphers, flipping particular bits of the ciphertext flips the same bits of the plaintext. The attacker changes the message blind, and nobody notices. Lesson 3.4 shows exactly how, and how it's prevented.</li>
+    <li><strong>Intact but not confidential.</strong> A software update is public, so there's nothing to hide. But you very much want to know it hasn't been tampered with and that it really came from the publisher.</li>
+  </ul>
+  <p>Because the goals are independent, each needs its own tool.</p>
+
+  <h2>Which math provides which goal</h2>
+  <table>
+    <thead><tr><th>Goal</th><th>Question it answers</th><th>Main tool</th><th>Where in this course</th></tr></thead>
+    <tbody>
+      <tr><td>Confidentiality</td><td>Can anyone else read it?</td><td>Encryption</td><td>1.3, 3.4</td></tr>
+      <tr><td>Integrity</td><td>Has it been changed?</td><td>Hash functions and message authentication codes (MACs)</td><td>1.4, 3.5</td></tr>
+      <tr><td>Authentication</td><td>Who am I talking to?</td><td>Digital signatures and certificates; MACs</td><td>3.3</td></tr>
+      <tr><td>Non-repudiation</td><td>Can they deny it?</td><td>Digital signatures</td><td>3.3</td></tr>
+      <tr><td>Availability</td><td>Is it there when needed?</td><td>Mostly not cryptography: redundancy, backups, traffic filtering</td><td>n/a</td></tr>
+    </tbody>
+  </table>
+  <p>Availability is the odd one out. No amount of clever mathematics stops a flood of traffic from overwhelming a server. It's an engineering problem, and this course doesn't cover it further. The other four are where the mathematics lives.</p>
+
+  <aside class="callout simplification">
+    <span class="callout-title">A subtlety: MACs versus signatures</span>
+    <p>Both MACs and digital signatures prove a message came from someone holding a particular key. The difference is who holds it. A MAC uses a key shared by both sides, so either side could have produced it, and that gives authentication but not non-repudiation. A digital signature uses a key that only the signer has, which gives both. Lesson 3.3 explains how that's mathematically possible.</p>
+  </aside>
+
+  <aside class="callout sidebar">
+    <span class="callout-title">Sidebar: the AAA framework</span>
+    <p>In system administration you'll also meet <strong>AAA</strong>: <strong>Authentication</strong> (who are you?), <strong>Authorization</strong> (what are you allowed to do?) and <strong>Accounting</strong> (a record of what you did). AAA describes how a system controls access, for example how a school network decides that a student can see grades but not change them. Cryptography's main contribution is to the first A: making sure "who are you?" can't be faked. Authorization and accounting are mostly matters of policy and record keeping, built on top.</p>
+  </aside>
+
+  <aside class="callout math-link">
+    <span class="callout-title">Math Link</span>
+    <p>Security isn't a single property. Confidentiality, integrity, authentication and non-repudiation are separate goals, and each one is provided by a different mathematical object: <strong>encryption</strong> (a function that is easy to reverse with the key and infeasible to reverse without it), <strong>hash functions</strong> (functions whose collisions can't be found), and <strong>digital signatures</strong> (which anyone can check but only one person can produce). Availability is the one goal mathematics alone can't deliver. HTTPS, which Module 3 takes apart, uses all three objects at once.</p>
+  </aside>
+
+  <section class="quiz" data-quiz-id="1.1" aria-labelledby="quiz-heading">
+    <h2 id="quiz-heading">Check your understanding</h2>
+    <p>For each scenario, decide which goal is violated. Your first answer counts.</p>
+    <script type="application/json" class="quiz-data">
+[
+  {
+    "id": "q1", "type": "mc",
+    "prompt": "A hacker breaks into a college admissions database and downloads applicants' essays and test scores, changing nothing.",
+    "choices": ["Confidentiality", "Integrity", "Availability", "Non-repudiation"],
+    "correct": 0,
+    "explanation": "Information was read by someone not entitled to read it. Nothing was altered (integrity) and the system still works (availability)."
+  },
+  {
+    "id": "q2", "type": "mc",
+    "prompt": "Malware on a laptop quietly changes the account number in an online bill payment just before it is sent. The payment goes to the attacker.",
+    "choices": ["Confidentiality", "Integrity", "Availability", "Authentication"],
+    "correct": 1,
+    "explanation": "The message was altered without detection. The attacker didn't need to <em>read</em> anything secret, only to change it."
+  },
+  {
+    "id": "q3", "type": "mc",
+    "prompt": "On a game's launch day, the login servers receive so much traffic, much of it deliberate junk from attackers, that nobody can sign in.",
+    "choices": ["Confidentiality", "Integrity", "Availability", "Authentication"],
+    "correct": 2,
+    "explanation": "The service isn't there when needed. This is a denial-of-service attack. Notice that cryptography does little to prevent it."
+  },
+  {
+    "id": "q4", "type": "mc",
+    "prompt": "You get a text that says it's from your phone carrier, with a link to a login page that looks exactly like the real one. The page uses HTTPS and shows a padlock, but it's run by a scammer.",
+    "choices": ["Integrity", "Availability", "Authentication", "Non-repudiation"],
+    "correct": 2,
+    "explanation": "You don't know who you're really talking to. The padlock only says the connection to <em>that</em> site is encrypted; it says nothing about whether that site is your carrier. (Lesson 3.3 explains what the padlock does and doesn't prove.)"
+  },
+  {
+    "id": "q5", "type": "mc",
+    "prompt": "Two business partners share a secret key and use it to tag their messages to each other. One later claims a message was forged by the other. Which goal can a shared-key tag <em>not</em> provide here?",
+    "choices": ["Confidentiality", "Integrity", "Availability", "Non-repudiation"],
+    "correct": 3,
+    "explanation": "Since both partners hold the same key, either could have produced the tag, so neither can prove to a third party who did. That requires a digital signature, where only one person holds the signing key."
+  },
+  {
+    "id": "q6", "type": "mc",
+    "prompt": "Which statement is true?",
+    "choices": [
+      "If a message is encrypted, it is automatically protected from tampering.",
+      "Encryption provides confidentiality, but a message can be encrypted and still be altered or sent to the wrong party, so integrity and authentication need their own tools.",
+      "Authentication and authorization mean the same thing.",
+      "Availability is provided by strong encryption."
+    ],
+    "correct": 1,
+    "explanation": "The goals are independent. Encryption hides content, but on its own it neither detects changes nor tells you who you're talking to. Authentication (who are you?) differs from authorization (what may you do?), and availability is mostly an engineering problem."
+  }
+]
+    </script>
+  </section>
+
+  <nav class="lesson-footer" id="lesson-footer" aria-label="Lesson navigation"></nav>
+</main>
+
+<script src="../../assets/vendor/katex/katex.min.js"></script>
+<script src="../../assets/vendor/katex/auto-render.min.js"></script>
+<script src="../../assets/js/core.js"></script>
+</body>
+</html>

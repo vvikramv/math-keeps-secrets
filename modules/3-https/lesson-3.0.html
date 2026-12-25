@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>3.0 The handshake, end to end · The Math That Keeps Secrets</title>
+  <link rel="stylesheet" href="../../assets/vendor/katex/katex.min.css">
+  <link rel="stylesheet" href="../../assets/css/style.css">
+</head>
+<body data-root="../../" data-lesson="3.0">
+
+<header class="site-header">
+  <div class="inner">
+    <a class="brand" href="../../index.html">The Math That Keeps Secrets</a>
+    <span class="crumb">Module 3 · Dissecting HTTPS</span>
+  </div>
+</header>
+
+<main>
+  <p class="eyebrow">Lesson 3.0</p>
+  <h1>The handshake, end to end</h1>
+  <p class="lede">Before your browser shows a single word of a secure web page, it exchanges a handful of messages with the server. This short conversation, the TLS handshake, is where all the mathematics of Module 2 goes to work. This lesson walks through it once, from the outside. The rest of the module opens each message up.</p>
+
+  <aside class="callout objectives">
+    <span class="callout-title">By the end of this lesson you can</span>
+    <ul>
+      <li>name the two problems a secure connection has to solve before any data is sent;</li>
+      <li>list the messages of a TLS 1.3 handshake in order and say what each one is for;</li>
+      <li>say exactly what an eavesdropper on the network can and cannot learn;</li>
+      <li>find and read the certificate of a real website in your own browser.</li>
+    </ul>
+  </aside>
+
+  <h2>The situation</h2>
+  <p>You're on the campus Wi-Fi and you type the address of your bank, starting with <code>https://</code>. Every message between your laptop and the bank's server travels through equipment you don't control: the Wi-Fi access point, the campus network, your internet provider and several companies' routers. Any of them could copy every bit. Call whoever does this <strong>the eavesdropper</strong>. Assume the worst: the eavesdropper sees every message, in full, in both directions.</p>
+  <p>Lesson 1.1 listed what you need anyway. <strong>Confidentiality:</strong> the eavesdropper can't read your password or your balance. <strong>Integrity:</strong> nobody can change a message without being noticed. <strong>Authentication:</strong> the server really is your bank, not an impostor who has set up a convincing copy (failure 3 in Lesson 1.1).</p>
+  <p>Encryption with a shared key would give confidentiality, but you and the bank have never met, so there's no shared key. That leaves two problems to solve, in public, in a fraction of a second:</p>
+  <ol>
+    <li><strong>Agree on a secret key</strong> with a stranger, when the eavesdropper hears everything you both say. This is the key distribution problem of Lesson 1.3.</li>
+    <li><strong>Make sure the stranger is who it claims to be.</strong> Agreeing on a key with an impostor would be worse than useless.</li>
+  </ol>
+  <p>The protocol that solves both is <strong>TLS</strong>, Transport Layer Security. The "S" in HTTPS stands for "secure", and TLS is what makes it so. The current version, TLS 1.3, was standardized in 2018.</p>
+
+
+  <h2>The messages</h2>
+  <p>Figure 3.1 shows a complete TLS 1.3 handshake. Step through it with <em>Next message</em>, or click any arrow. The middle line is the eavesdropper. A red dot means the eavesdropper can read that message; a green dot means it sees only random-looking bytes.</p>
+
+  <figure class="widget">
+    <div class="handshake" data-mode="intro"></div>
+    <figcaption><strong>Figure 3.1</strong> · A TLS 1.3 handshake. Solid arrows are sent in the clear; dashed green arrows are encrypted. Halfway down, both sides compute the same keys without ever sending them.</figcaption>
+  </figure>
+
+  <p>Read the figure in three parts.</p>
+  <ol>
+    <li><strong>Key exchange (the two Hello messages).</strong> Each side sends a public value made from a secret number it keeps. From the two public values, you and the server each compute the same shared secret. The eavesdropper has seen both public values and still can't compute it. How that's possible is Lesson 3.1, and it's the single most surprising idea in this module.</li>
+    <li><strong>Authentication (Certificate and CertificateVerify).</strong> The server sends a certificate, a document saying "this public key belongs to this website", signed by an organization your browser trusts. Then it proves it holds the matching private key by signing the conversation so far. An impostor could copy the certificate, but not make that signature. This is Lesson 3.3.</li>
+    <li><strong>Tamper check (the two Finished messages).</strong> Each side sends a short code computed from every message so far and a key only the two of you have. If anyone altered anything along the way, the codes don't match and the connection is dropped. This is Lesson 3.5.</li>
+  </ol>
+  <p>After that, the web page itself travels encrypted with a fast symmetric cipher, using the keys from the first part (Lesson 3.4). This is the hybrid encryption of Lesson 1.3: slow public-key mathematics once, to agree on a key, then fast symmetric encryption for everything else.</p>
+  <p>The whole handshake takes <strong>one round trip</strong>: one message flight from you, one back from the server, and you can send your request along with your Finished message. On a typical connection that's a few tens of milliseconds.</p>
+
+  <aside class="callout simplification">
+    <span class="callout-title">Simplification</span>
+    <p>The figure leaves out several things. Before TLS starts, your computer looks up the server's address (DNS) and opens a connection to it (TCP). The server also sends a short "EncryptedExtensions" message after ServerHello, and a few rarer cases add messages (for example, when the server needs a different kind of key share). A returning visitor can skip some steps with a "resumption" ticket. None of this changes the mathematics.</p>
+  </aside>
+
+  <h2>What the eavesdropper learns</h2>
+  <p>Notice where the green dots start. Everything from the Certificate message onwards is encrypted, so the eavesdropper never sees the page you asked for, your password, your cookies or the server's reply. But it isn't blind. It sees:</p>
+  <ul>
+    <li>the <strong>name of the website</strong>, which your browser sends unencrypted in ClientHello so a server hosting many sites knows which certificate to send;</li>
+    <li>the <strong>network addresses</strong> of your device and the server;</li>
+    <li>the <strong>size and timing</strong> of every message.</li>
+  </ul>
+  <p>So the eavesdropper on the campus Wi-Fi can tell that you visited your bank's site at 9:14, and roughly how much data moved. It can't tell what you did there. This is a real limitation, and worth knowing: HTTPS hides content, not the fact of the connection.</p>
+
+  <aside class="callout sidebar">
+    <span class="callout-title">Closing the gap</span>
+    <p>A newer extension called Encrypted Client Hello (ECH) encrypts the site's name too, using a public key the site publishes in advance. Support is growing in browsers and large hosting providers, but it isn't universal yet.</p>
+  </aside>
+
+
+  <h2>See it in your own browser</h2>
+  <p>You can look at the certificate of any HTTPS site. Open a well-known site, then:</p>
+  <ul>
+    <li><strong>Chrome or Edge:</strong> click the icon just left of the address, choose "Connection is secure", then "Certificate is valid".</li>
+    <li><strong>Safari:</strong> click the padlock in the address bar, then "Show Certificate".</li>
+    <li><strong>Firefox:</strong> click the padlock, choose "Connection secure", then "More information" and "View Certificate".</li>
+  </ul>
+  <p>Look for these fields. Each will make more sense by the end of Lesson 3.3.</p>
+  <ul>
+    <li><strong>Issued to</strong> (the "subject"): the site's name. Your browser checks that it matches the address you typed.</li>
+    <li><strong>Issued by</strong>: the certificate authority that signed it. Above it you'll usually see one or two more certificates: the chain that leads to an authority built into your browser or operating system.</li>
+    <li><strong>Validity period</strong>: certificates expire, typically within a year and increasingly within months.</li>
+    <li><strong>Public key</strong>: often "EC" or "ECDSA" with 256 bits, or "RSA" with 2048 bits. That number is the size of a mathematical object from Lessons 3.2 and 3.3.</li>
+  </ul>
+
+
+  <h2>Three kinds of mathematics</h2>
+  <p>Each part of the handshake rests on a different mathematical problem, and the rest of the module takes them one at a time.</p>
+  <table>
+    <thead><tr><th>Job</th><th>Messages</th><th>Mathematics</th><th>Lesson</th></tr></thead>
+    <tbody>
+      <tr><td>Agree on a key</td><td>ClientHello, ServerHello</td><td>Powers mod \(p\), or points on an elliptic curve</td><td>3.1, 3.2</td></tr>
+      <tr><td>Prove who the server is</td><td>Certificate, CertificateVerify</td><td>Digital signatures (RSA or elliptic curves)</td><td>3.3</td></tr>
+      <tr><td>Encrypt the data</td><td>Application data</td><td>A block cipher (AES) or stream cipher (ChaCha20)</td><td>3.4</td></tr>
+      <tr><td>Detect tampering</td><td>Finished, and every encrypted record</td><td>Hash functions and MACs</td><td>3.5</td></tr>
+    </tbody>
+  </table>
+  <p>Lesson 3.6 comes back to Figure 3.1 with every arrow labelled by the problem that protects it.</p>
+
+  <aside class="callout math-link">
+    <span class="callout-title">Math Link</span>
+    <p>The handshake is a sequence of one-way functions, each guarding one goal. A key share is easy to compute from its secret and infeasible to reverse. A signature is easy to check and infeasible to forge without the private key. A MAC is easy to compute with the key and infeasible to fake without it. Every green dot in Figure 3.1 is a promise that some piece of Module 2 arithmetic can't be run backwards.</p>
+  </aside>
+
+  <section class="quiz" data-quiz-id="3.0" aria-labelledby="quiz-heading">
+    <h2 id="quiz-heading">Check your understanding</h2>
+    <p>Your first answer to each question is the one that counts. Each answer shows an explanation, so read it even when you're right.</p>
+    <script type="application/json" class="quiz-data">
+[
+  {
+    "id": "q1", "type": "mc",
+    "prompt": "Which messages carry the two halves of the key exchange?",
+    "choices": ["Certificate and CertificateVerify", "ClientHello and ServerHello", "The two Finished messages", "The application data records"],
+    "correct": 1,
+    "explanation": "Each Hello carries a public value (a key share) computed from a secret number. From the two public values, both sides compute the same shared secret, which is turned into the encryption keys."
+  },
+  {
+    "id": "q2", "type": "mc",
+    "prompt": "In TLS 1.3, which is the first message the eavesdropper can no longer read?",
+    "choices": ["ClientHello", "ServerHello", "Certificate", "Application data"],
+    "correct": 2,
+    "explanation": "After ServerHello both sides have the shared secret and derive keys from it, so everything from the Certificate message on is encrypted. (Older versions of TLS sent the certificate in the clear.)"
+  },
+  {
+    "id": "q3", "type": "mc",
+    "prompt": "An impostor copies the bank's real certificate (it's public, after all) and presents it to you. Which message will the impostor be unable to produce?",
+    "choices": ["ServerHello", "Certificate", "CertificateVerify", "None: a copied certificate is enough"],
+    "correct": 2,
+    "explanation": "CertificateVerify is a signature over the conversation, made with the private key that matches the public key in the certificate. Copying the certificate doesn't give the impostor that private key, so it can't make a signature your browser will accept."
+  },
+  {
+    "id": "q4", "type": "mc",
+    "prompt": "You use HTTPS to read a news article on the campus Wi-Fi. What can the eavesdropper on that network learn?",
+    "choices": ["Nothing at all", "The site's name, the time and the amount of data, but not which article", "Which article you read, but not the site", "Everything, because the Wi-Fi operator holds the keys"],
+    "correct": 1,
+    "explanation": "The site's name travels unencrypted in ClientHello (unless Encrypted Client Hello is used), and addresses, sizes and timing are always visible. The content, including which article, is encrypted."
+  },
+  {
+    "id": "q5", "type": "mc",
+    "prompt": "What is the job of the Finished messages?",
+    "choices": ["To close the connection", "To send the encryption key to the other side", "To check that nobody altered any of the handshake messages", "To prove the server's identity to a certificate authority"],
+    "correct": 2,
+    "explanation": "Each side computes a code (a MAC) from the whole transcript using a key derived from the shared secret. If an attacker changed any earlier message, for example to remove your strongest cipher from the list, the two transcripts differ and the codes won't match."
+  },
+  {
+    "id": "q6", "type": "numeric",
+    "prompt": "How many round trips (a message flight from you followed by one back from the server) does a full TLS 1.3 handshake take before your browser can send its encrypted request?",
+    "correct": 1,
+    "explanation": "One. You send ClientHello; the server replies with ServerHello through its Finished message in a single flight; then you send your Finished along with your request. TLS 1.2 needed two round trips."
+  }
+]
+    </script>
+  </section>
+
+  <nav class="lesson-footer" id="lesson-footer" aria-label="Lesson navigation"></nav>
+</main>
+
+<script src="../../assets/vendor/katex/katex.min.js"></script>
+<script src="../../assets/vendor/katex/auto-render.min.js"></script>
+<script src="../../assets/js/core.js"></script>
+<script src="../../assets/js/widgets/handshake.js"></script>
+</body>
+</html>

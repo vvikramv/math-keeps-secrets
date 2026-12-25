@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>5.3 Learning With Errors · The Math That Keeps Secrets</title>
+  <link rel="stylesheet" href="../../assets/vendor/katex/katex.min.css">
+  <link rel="stylesheet" href="../../assets/css/style.css">
+</head>
+<body data-root="../../" data-lesson="5.3">
+
+<header class="site-header">
+  <div class="inner">
+    <a class="brand" href="../../index.html">The Math That Keeps Secrets</a>
+    <span class="crumb">Module 5 · Post-quantum cryptography</span>
+  </div>
+</header>
+
+<main>
+  <p class="eyebrow">Lesson 5.3</p>
+  <h1>Learning With Errors</h1>
+  <p class="lede">Solving a system of linear equations is one of the first things you learn in algebra, and computers do it in an instant. Add a tiny random error to each equation, an error of plus or minus one, and the problem becomes, as far as anyone knows, infeasible even for a quantum computer. This is the idea behind ML-KEM, the key exchange your browser may already be using.</p>
+
+  <aside class="callout objectives">
+    <span class="callout-title">By the end of this lesson you can</span>
+    <ul>
+      <li>solve a small linear system mod \(q\), and explain why small errors make elimination fail;</li>
+      <li>state the Learning With Errors (LWE) problem and its link to lattices;</li>
+      <li>encrypt and decrypt one bit with LWE, and prove that decryption works when the noise is small. <strong>This is the most important objective.</strong></li>
+      <li>describe how the ML-KEM standard scales the idea up.</li>
+    </ul>
+  </aside>
+
+  <h2>Equations are easy</h2>
+  <p>Suppose a secret vector \(s = (s_1, s_2, s_3, s_4)\) of numbers mod 97 is hidden, and you're given equations like</p>
+  \[ 12 s_1 + 60 s_2 + 3 s_3 + 41 s_4 \equiv 70 \pmod{97}. \]
+  <p>Each equation is a public row \(a = (12, 60, 3, 41)\) and a value \(b = a \cdot s \bmod 97\), where \(a \cdot s\) is the dot product. With four such equations, <strong>Gaussian elimination</strong> finds \(s\): use one equation to eliminate a variable from the others, repeat, and back-substitute. Mod 97, "divide by 12" means "multiply by \(12^{-1}\)", found with the extended Euclidean algorithm (Lesson 2.3). It takes a few dozen operations.</p>
+
+  <h2>Add a little noise</h2>
+  <p>Now each value is off by a small random error: \(b = a \cdot s + e \bmod 97\), with each \(e\) equal to \(-1\), \(0\) or \(+1\), and you aren't told which. That seems like a minor inconvenience. It isn't.</p>
+  <p>Elimination works by multiplying equations by large numbers and subtracting them. Each step multiplies the hidden errors too. After a few steps an error of \(\pm 1\) has been multiplied by numbers like 37 and 85 and added to others, and mod 97 the accumulated error could be anything from 0 to 96. The "solution" elimination produces is just a random vector. Try it in Figure 5.3: with no noise, the eavesdropper's elimination recovers \(s\) exactly; with even the smallest noise, it fails.</p>
+
+  <aside class="callout definition">
+    <span class="callout-title">The Learning With Errors problem (LWE)</span>
+    <p>Given many pairs \((a_i, b_i)\), where each \(a_i\) is a random vector mod \(q\) and \(b_i = a_i \cdot s + e_i \bmod q\) with small random errors \(e_i\), find the secret \(s\).</p>
+  </aside>
+  <p>The computer scientist Oded Regev introduced LWE in 2005 and proved something remarkable: solving it, even on average for random instances, is at least as hard as solving certain lattice problems in their <em>worst</em> case. That's the link to Lesson 5.2. The values \(a_i \cdot s\) for all possible \(s\) form a lattice; the vector of \(b_i\) is a point near it, nudged by the errors; and finding \(s\) means finding the closest lattice point. The errors are exactly the small random nudge from the lattice trapdoor.</p>
+
+  <h2>Encrypting one bit</h2>
+  <p>The secret \(s\) is the private key. The list of noisy rows \((a_i, b_i)\) is the public key: anyone can see it, and nobody can extract \(s\) from it.</p>
+  <aside class="callout definition">
+    <span class="callout-title">LWE encryption of one bit (Regev's scheme, simplified)</span>
+    <ol>
+      <li><strong>Encrypt</strong> a bit \(\mu\) (0 or 1): pick a random set \(S\) of the public rows and add them up:
+        \[ u = \sum_{i \in S} a_i, \qquad v = \sum_{i \in S} b_i + \mu \cdot 48 \pmod{97}. \]
+        The ciphertext is \((u, v)\).</li>
+      <li><strong>Decrypt:</strong> compute \(d = v - u \cdot s \bmod 97\). If \(d\) is closer to 0 (round the clock), the bit is 0; if it's closer to 48, the bit is 1.</li>
+    </ol>
+  </aside>
+  <p>The number 48 is half of 97, as far round the clock from 0 as you can get. Encryption places the bit at 0 or at 48 and then smears it with noise; decryption sees which of the two it's near.</p>
+
+  <details class="proof">
+    <summary>Show me the proof that decryption works</summary>
+    <div class="proof-body">
+      <p>Since \(b_i = a_i \cdot s + e_i\) for each row,</p>
+      \[ v - u \cdot s = \sum_{i \in S} b_i + 48\mu - \Big(\sum_{i \in S} a_i\Big) \cdot s = \sum_{i \in S} (b_i - a_i \cdot s) + 48\mu = \Big(\sum_{i \in S} e_i\Big) + 48\mu \pmod{97}. \]
+      <p>The \(a_i \cdot s\) terms cancel exactly, using the distributive law for dot products. What's left is the bit's position, 0 or 48, plus the sum of the errors in the chosen rows. With 8 rows and each \(|e_i| \le 1\), that sum is between \(-8\) and \(8\). The two positions are 48 apart, so a shift of less than \(97/4 \approx 24\) can never move a point closer to the wrong one. Decryption is always correct. <span class="qed">∎</span></p>
+    </div>
+  </details>
+
+  <figure class="widget">
+    <div class="lwe"></div>
+    <figcaption><strong>Figure 5.3</strong> · A toy LWE key: 4 secret numbers mod 97 and 8 noisy public rows. Try the eavesdropper's elimination with \(E = 0\), then with \(E = 1\). Encrypt bits and watch \(d\) land near 0 or near 48 on the mod-97 clock. Then raise \(E\) to 12 and run 1,000 bits: too much noise, and decryption starts to fail.</figcaption>
+  </figure>
+
+  <p>Why can't the eavesdropper decrypt? It sees \(u\) and \(v\), but to remove the \(a_i \cdot s\) terms it needs \(s\). And \((u, v)\) is itself just a sum of LWE rows, plus 0 or 48: to anyone without \(s\), it looks like another random row, and a row with 48 added looks no different from one without.</p>
+  <p>The balance between the noise sizes is the whole design. Too little noise, and the eavesdropper's elimination works. Too much, and the owner can't decrypt either. Real parameters are chosen so that decryption fails with a probability below about \(2^{-138}\), less than the chance of guessing a 128-bit key.</p>
+
+  <aside class="callout simplification">
+    <span class="callout-title">Simplification</span>
+    <p>This toy is far too small to be secure: with only 4 secret numbers mod 97, the eavesdropper could simply try all \(97^4 \approx 89\) million possible secrets. Security needs hundreds of dimensions, as in Lesson 5.2.</p>
+  </aside>
+
+  <h2>From the toy to ML-KEM</h2>
+  <p>The standard <strong>ML-KEM</strong> (FIPS 203, 2024), originally called Kyber, is LWE engineered for speed and small sizes:</p>
+  <ul>
+    <li>The numbers are mod \(q = 3329\), a prime, rather than 97.</li>
+    <li>Instead of long vectors of separate numbers, it uses vectors of <em>polynomials</em> with 256 coefficients, multiplied mod \(x^{256} + 1\). This structure makes the arithmetic much faster and the keys much smaller. It's called module-LWE, and the "ML" in the name stands for "module lattice".</li>
+    <li>The vectors have 2, 3 or 4 polynomial entries, giving dimension 512, 768 or 1024 for the three security levels. ML-KEM-768 is the one browsers use.</li>
+    <li>Rather than one bit, a single ciphertext carries a 256-bit random key, which then feeds the handshake's key derivation (Lesson 3.5) just like a Diffie–Hellman shared secret.</li>
+  </ul>
+  <p>It's a <strong>KEM</strong>, a key-encapsulation mechanism: the server's half of the exchange is a ciphertext encrypting a fresh key under the browser's public key. The result plays exactly the role Diffie–Hellman played in Module 3.</p>
+
+
+  <aside class="callout sidebar">
+    <span class="callout-title">A curious extra: adding ciphertexts</span>
+    <p>Add two ciphertexts row by row, \((u_1 + u_2, v_1 + v_2)\), and decrypt: you get \(48(\mu_1 + \mu_2)\) plus the two noise sums. If both bits are 1, that's \(96 \equiv -1\), which is near 0. So the sum of two ciphertexts decrypts to \(\mu_1 \oplus \mu_2\), the XOR of the bits, computed without ever decrypting them. This property, computing on encrypted data, is the seed of <em>homomorphic encryption</em>, which Lesson 6.3 returns to.</p>
+  </aside>
+
+  <aside class="callout math-link">
+    <span class="callout-title">Math Link</span>
+    <p>LWE is the cleanest one-way function in the course. Computing \(b = a \cdot s + e\) is a dot product and an addition. Reversing it would be Gaussian elimination, except that the small errors, multiplied up through every elimination step, scramble the answer completely. The holder of \(s\) never needs to eliminate anything: the \(a \cdot s\) terms cancel by the distributive law, leaving only small noise on a clock, which rounding removes. Easy forwards, easy backwards with the secret, and, as far as anyone knows, infeasible without it, quantum computer or not.</p>
+  </aside>
+
+  <section class="quiz" data-quiz-id="5.3" aria-labelledby="quiz-heading">
+    <h2 id="quiz-heading">Check your understanding</h2>
+    <p>Your first answer to each question is the one that counts. Each answer shows an explanation, so read it even when you're right.</p>
+    <script type="application/json" class="quiz-data">
+[
+  {
+    "id": "q1", "type": "numeric",
+    "prompt": "Work mod 13 with secret \\(s = (2, 3)\\) and public row \\(a = (1, 4)\\). What is \\(a \\cdot s \\bmod 13\\)?",
+    "correct": 1,
+    "explanation": "\\(1 \\cdot 2 + 4 \\cdot 3 = 14 \\equiv 1 \\pmod{13}\\). With an error \\(e = +1\\), the published value would be \\(b = 2\\)."
+  },
+  {
+    "id": "q2", "type": "numeric",
+    "prompt": "In the toy scheme (mod 97), decryption gives \\(d = v - u \\cdot s \\bmod 97 = 50\\). Which bit was encrypted?",
+    "correct": 1,
+    "explanation": "50 is 2 away from 48 and 47 away from 0 (or 97), so the bit is 1, with a total noise of \\(+2\\)."
+  },
+  {
+    "id": "q3", "type": "numeric",
+    "prompt": "Decryption gives \\(d = 95\\). Which bit was encrypted?",
+    "correct": 0,
+    "explanation": "95 is \\(-2\\) mod 97, just 2 below 0 round the clock, and far from 48. So the bit is 0, with noise \\(-2\\)."
+  },
+  {
+    "id": "q4", "type": "mc",
+    "prompt": "Why does Gaussian elimination fail when every equation has a small error?",
+    "choices": ["Because the equations have no solution", "Because elimination multiplies and combines the equations, so the small errors are multiplied by large numbers and become random mod \\(q\\)", "Because the errors make the matrix singular", "Because there are too many equations"],
+    "correct": 1,
+    "explanation": "Elimination is designed for exact equations. A \\(\\pm 1\\) error, multiplied by coefficients like 37 or 85 and added to others, becomes an essentially random number mod 97."
+  },
+  {
+    "id": "q5", "type": "numeric",
+    "prompt": "A ciphertext adds up all 8 public rows, each with error between \\(-E\\) and \\(E\\). Decryption is guaranteed when the total error is less than \\(97/4 \\approx 24.25\\). What is the largest whole number \\(E\\) that guarantees correct decryption?",
+    "correct": 3,
+    "explanation": "The worst case is \\(8E\\). We need \\(8E \\lt 24.25\\), so \\(E \\le 3\\) (\\(8 \\cdot 3 = 24\\)). With \\(E = 6\\) or \\(12\\), Figure 5.3 shows occasional failures."
+  },
+  {
+    "id": "q6", "type": "mc",
+    "prompt": "How is LWE related to the lattices of Lesson 5.2?",
+    "choices": ["It isn't: they're different families", "The values \\(a_i \\cdot s\\) form a lattice point, the errors nudge it off the lattice, and finding \\(s\\) is a closest-vector problem", "LWE uses a good basis as its public key", "LWE is the shortest vector problem in two dimensions"],
+    "correct": 1,
+    "explanation": "The errors play the role of the small random nudge. Regev proved that solving LWE is at least as hard as worst-case lattice problems."
+  },
+  {
+    "id": "q7", "type": "mc",
+    "prompt": "In ML-KEM, what replaces the toy's single bit?",
+    "choices": ["A whole web page", "A 256-bit random key, which then feeds the handshake's key derivation", "The server's certificate", "A password"],
+    "correct": 1,
+    "explanation": "ML-KEM is a key-encapsulation mechanism: it transports a fresh random key, which does the job that the Diffie–Hellman shared secret did in Module 3."
+  }
+]
+    </script>
+  </section>
+
+  <nav class="lesson-footer" id="lesson-footer" aria-label="Lesson navigation"></nav>
+</main>
+
+<script src="../../assets/vendor/katex/katex.min.js"></script>
+<script src="../../assets/vendor/katex/auto-render.min.js"></script>
+<script src="../../assets/js/core.js"></script>
+<script src="../../assets/js/widgets/lwe.js"></script>
+</body>
+</html>

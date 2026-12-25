@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>6.3 Areas to explore · The Math That Keeps Secrets</title>
+  <link rel="stylesheet" href="../../assets/vendor/katex/katex.min.css">
+  <link rel="stylesheet" href="../../assets/css/style.css">
+</head>
+<body data-root="../../" data-lesson="6.3">
+
+<header class="site-header">
+  <div class="inner">
+    <a class="brand" href="../../index.html">The Math That Keeps Secrets</a>
+    <span class="crumb">Module 6 · The big picture</span>
+  </div>
+</header>
+
+<main>
+  <p class="eyebrow">Lesson 6.3</p>
+  <h1>Areas to explore</h1>
+  <p class="lede">HTTPS is one application of cryptography. The same mathematics does far stranger things: proving you know a secret without revealing anything about it, computing on data nobody can read, and letting rivals calculate together without trusting each other. This last lesson shows one of these in action, then points to where to go next.</p>
+
+  <aside class="callout objectives">
+    <span class="callout-title">By the end of this lesson you can</span>
+    <ul>
+      <li>run a zero-knowledge proof and explain why it convinces you yet reveals nothing. <strong>This is the most important objective.</strong></li>
+      <li>describe homomorphic encryption and multi-party computation in a sentence each;</li>
+      <li>choose a next step: a book, a course, a competition, or a subject to study at university.</li>
+    </ul>
+  </aside>
+
+  <h2>Zero-knowledge proofs</h2>
+  <p>Suppose a map's regions can be coloured with three colours so that no two neighbouring regions share a colour. In general, finding such a colouring is believed to be very hard; checking one is easy. A prover claims to know a valid colouring and wants to convince you, without giving you any information about it. Not one region's colour.</p>
+  <p>Here's a protocol that does it, with the map drawn as a graph (circles for regions, lines between neighbours):</p>
+  <ol>
+    <li>The prover secretly <strong>shuffles</strong> its three colours (red becomes blue, and so on, chosen at random), and <strong>commits</strong> to the colour of every vertex: in effect, puts each colour in a sealed envelope.</li>
+    <li>You pick any one edge.</li>
+    <li>The prover opens just the two envelopes at its ends. You check that the two colours differ.</li>
+    <li>Repeat, with a fresh shuffle each round.</li>
+  </ol>
+
+  <figure class="widget">
+    <div class="zk"></div>
+    <figcaption><strong>Figure 6.3</strong> · A zero-knowledge proof. Click an edge and the prover reveals its two ends, freshly shuffled. Try it with the honest prover, then switch to the cheater, whose colouring has one bad edge out of 11, and keep checking until you catch it.</figcaption>
+  </figure>
+
+  <p>Why it <strong>convinces</strong> you: a prover without a valid colouring must have at least one bad edge. Each round you have a 1-in-11 chance of picking it here. A cheater survives \(n\) random rounds with probability \(\left(\tfrac{10}{11}\right)^n\), which falls below 1% after 49 rounds and below one in a billion after about 220.</p>
+  <p>Why it reveals <strong>nothing</strong>: each round shows two different colours, chosen by a fresh random shuffle. You'd see exactly the same kind of thing if you invented the answers yourself. Nothing accumulates from round to round, because the colours never mean the same thing twice.</p>
+  <p>The sealed envelopes are a hash function, Lesson 1.4 again: the prover publishes the hash of each colour together with a random value, which binds it to the colour without revealing it, and opens an envelope by revealing the colour and the random value. Real zero-knowledge systems are far more efficient, but they rest on the same two properties: <em>soundness</em> (cheaters get caught) and <em>zero knowledge</em> (nothing leaks). They're used to prove you're over 18 without revealing your birthday, to make some cryptocurrencies private, and to check that a large computation was done correctly without redoing it.</p>
+
+
+  <h2>Other places the mathematics goes</h2>
+  <ul>
+    <li><strong>Homomorphic encryption:</strong> computing on encrypted data. You saw the seed in Lesson 5.3, where adding two LWE ciphertexts adds the bits inside. <em>Fully</em> homomorphic encryption, first achieved in 2009 and built on lattices, can run any computation on encrypted data, so a cloud server could analyse your medical records without ever seeing them. It's still slow, but improving fast.</li>
+    <li><strong>Multi-party computation:</strong> several people compute something together, such as the average of their salaries or the winner of a sealed auction, without anyone learning the others' inputs. The founding puzzle (1982) asks how two millionaires can find out who is richer without revealing their wealth.</li>
+    <li><strong>Blockchains:</strong> built almost entirely from tools in this course: hash functions (Lesson 1.4), signatures on elliptic curves (Lesson 3.2) and Merkle trees (Lesson 5.4).</li>
+    <li><strong>Side channels and secure hardware:</strong> the engineering of Lesson 4.5, protecting keys inside chips that attackers can measure.</li>
+    <li><strong>Information theory:</strong> Claude Shannon's mathematics of information and uncertainty, which gave the one-time pad's proof (Lesson 3.4) and underlies data compression and communication.</li>
+    <li><strong>Quantum computing</strong> itself: the linear algebra of Lesson 4.1, scaled up to algorithms and error correction.</li>
+  </ul>
+
+  <h2>Where to go next</h2>
+  <h3>Books</h3>
+  <ul>
+    <li><em>The Code Book</em>, Simon Singh: the history of codes and codebreaking, from Mary, Queen of Scots (Lesson 0.1) to RSA. No mathematics needed.</li>
+    <li><em>Serious Cryptography</em>, Jean-Philippe Aumasson: a clear, modern, practical tour of the tools in Modules 3 and 5.</li>
+    <li><em>The Joy of Cryptography</em>, Mike Rosulek: a free online textbook that teaches how cryptographers prove things secure.</li>
+  </ul>
+  <h3>Courses and practice</h3>
+  <ul>
+    <li><strong>Cryptography I</strong>, Dan Boneh (Stanford), free to audit online: the standard university-level introduction.</li>
+    <li><strong>CryptoHack</strong>: free online challenges that turn this course's mathematics into puzzles. Many need a little programming, which is a natural next skill to learn.</li>
+    <li><strong>picoCTF</strong>: a free cybersecurity competition run by Carnegie Mellon University, aimed at high-school students, with a cryptography category.</li>
+  </ul>
+  <h3>At university</h3>
+  <p>The mathematics in this course comes from a handful of subjects you can study properly:</p>
+  <ul>
+    <li><strong>Number theory:</strong> primes, congruences, Fermat and Euler (Module 2).</li>
+    <li><strong>Abstract algebra:</strong> groups, rings and finite fields, the structures behind clock arithmetic, elliptic curves and AES.</li>
+    <li><strong>Linear algebra:</strong> vectors and matrices, the language of lattices, LWE and quantum computing.</li>
+    <li><strong>Probability:</strong> the birthday bound, randomness, and every "chance of breaking" in the course.</li>
+    <li><strong>Algorithms and complexity theory:</strong> what "easy" and "hard" really mean (Lesson 2.6).</li>
+  </ul>
+  <p>Cryptography sits where mathematics, computer science and engineering meet, and all three majors lead to it.</p>
+
+
+  <aside class="callout math-link">
+    <span class="callout-title">Math Link: the last one</span>
+    <p>Every idea in this lesson is the course's central idea turned to a new purpose. A zero-knowledge proof uses a one-way commitment so that checking is easy and learning is impossible. Homomorphic encryption keeps LWE's lock closed while letting arithmetic pass through it. Multi-party computation splits a secret so no one holds enough to reverse it. Wherever you meet cryptography next, look for the same three parts: an easy direction, a hard direction, and a secret that makes the hard direction easy.</p>
+  </aside>
+
+  <section class="quiz" data-quiz-id="6.3" aria-labelledby="quiz-heading">
+    <h2 id="quiz-heading">Check your understanding</h2>
+    <p>Your first answer to each question is the one that counts. Each answer shows an explanation, so read it even when you're right.</p>
+    <script type="application/json" class="quiz-data">
+[
+  {
+    "id": "q1", "type": "numeric",
+    "prompt": "A cheating prover has one bad edge out of 11, so each round it survives with probability \\(10/11\\). How many rounds must you run before its chance of surviving them all drops below 1%? (Find the smallest \\(n\\) with \\((10/11)^n \\lt 0.01\\).)",
+    "correct": 49,
+    "explanation": "Take logarithms: \\(n \\gt \\ln(0.01)/\\ln(10/11) \\approx 4.605/0.0953 \\approx 48.3\\), so \\(n = 49\\). Check: \\((10/11)^{48} \\approx 0.0103\\) and \\((10/11)^{49} \\approx 0.0094\\)."
+  },
+  {
+    "id": "q2", "type": "mc",
+    "prompt": "Why does the prover reshuffle the colours every round?",
+    "choices": ["To make the proof faster", "So the colours you see in different rounds can't be combined to reconstruct the colouring", "To catch cheaters more often", "Because there are only three colours"],
+    "correct": 1,
+    "explanation": "Without reshuffling, revealing many edges would eventually reveal the whole colouring. With a fresh random shuffle, each round shows only \"two different colours\", which carries no information."
+  },
+  {
+    "id": "q3", "type": "mc",
+    "prompt": "In practice, how can the prover \"seal\" a colour in an envelope?",
+    "choices": ["By encrypting it with RSA", "By publishing the hash of the colour together with a random value, and later revealing both", "By sending it in a separate message", "By using a one-time pad"],
+    "correct": 1,
+    "explanation": "A hash commitment binds the prover to the colour (it can't find a different input with the same hash) and hides it (the random value stops you guessing among three colours)."
+  },
+  {
+    "id": "q4", "type": "mc",
+    "prompt": "What does homomorphic encryption allow?",
+    "choices": ["Encrypting faster", "Computing on encrypted data without decrypting it", "Breaking encryption with a quantum computer", "Sharing a key in public"],
+    "correct": 1,
+    "explanation": "Lesson 5.3 showed the seed: adding two LWE ciphertexts adds the bits inside. Fully homomorphic schemes extend this to any computation."
+  },
+  {
+    "id": "q5", "type": "mc",
+    "prompt": "Five friends want to know their average salary without anyone revealing their own. Which area of cryptography is this?",
+    "choices": ["Hash functions", "Multi-party computation", "Digital signatures", "Post-quantum key exchange"],
+    "correct": 1,
+    "explanation": "Multi-party computation lets a group compute a function of everyone's private inputs while learning nothing else."
+  },
+  {
+    "id": "q6", "type": "mc",
+    "prompt": "Groups, rings and finite fields, the structures behind clock arithmetic, elliptic curves and AES, are studied in which university subject?",
+    "choices": ["Calculus", "Abstract algebra", "Statistics", "Geometry"],
+    "correct": 1,
+    "explanation": "Abstract algebra studies these structures in general. Number theory and linear algebra are the other two pillars of this course."
+  }
+]
+    </script>
+  </section>
+
+  <nav class="lesson-footer" id="lesson-footer" aria-label="Lesson navigation"></nav>
+</main>
+
+<script src="../../assets/vendor/katex/katex.min.js"></script>
+<script src="../../assets/vendor/katex/auto-render.min.js"></script>
+<script src="../../assets/js/core.js"></script>
+<script src="../../assets/js/widgets/zk.js"></script>
+</body>
+</html>
