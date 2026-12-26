@@ -429,7 +429,7 @@
   const REPO_URL = 'https://github.com/vvikramv/math-keeps-secrets';
   const FORM_URL = 'https://docs.google.com/forms/d/e/1FAIpQLSekJ5tOpqlKK5v-aTnbrqgjVy25iLG05DCyj3mShus-5F2oDg/viewform?usp=pp_url&entry.1405908667=LESSON';
   // Set by tools/build-public.js when the public site is built ('' in the working copy).
-  const SITE_UPDATED = '25 December 2026';
+  const SITE_UPDATED = '26 December 2026';
   // Anonymous visit counter (GoatCounter), set only by tools/build-public.js for the public site,
   // so local copies never count. One image request per page view: the page path, title, referrer
   // and screen width. No cookies, nothing stored. Skipped when the browser asks not to be tracked.
